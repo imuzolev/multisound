@@ -13,12 +13,56 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from backend.jobs import DATA_DIR, load_project_meta, project_dir, save_project_meta
+from backend.lyrics import analyze_project_lyrics, sync_manual_lyrics
 from backend.separator import MODEL_BY_ID, convert_to_wav, resolve_model_id, separate_stems
 from backend.transcriber import transcribe_project_instruments
 
 DEFAULT_AUDIO = ROOT / "RBC MUSIC - Его имя - Чудный (HOLYCHORDS).mp3"
 DEFAULT_PROJECT_ID = "default-chudnyi"
 PROGRESS_FILE = DATA_DIR / "progress.json"
+
+DEFAULT_CHUDNYI_LYRICS = """[Куплет 1]
+Придите к Младенцу, что в яслях лежит,
+Сон детский нежно Мария хранит.
+Звезда ярким светом ведёт мудрецов,
+Придите к Младенцу, прославим Его...
+
+[Припев]
+Имя — Он Господь, Крепкий Бог,
+Советник чудный, Мира князь,
+Вечный Отец наш, Эммануил,
+Он святой Божий Сын,
+Мир пришёл спасти!
+
+[Куплет 2]
+Склоним колени, прославим Царя!
+Пришёл искупить Он заблудших, как я.
+Чем же воздать мне? Что принести?
+Придите, почтим и прославим Его...
+
+[Припев]
+Имя — Он Господь, Крепкий Бог,
+Советник чудный, Мира князь,
+Вечный Отец наш, Эммануил,
+Он святой Божий Сын,
+Мир пришёл спасти!
+
+[Бридж]
+Его царству и величию нет конца,
+Мир на земле и слава в вышних небесах!
+Прославим Его...
+
+[Припев]
+Имя — Он Господь, Крепкий Бог,
+Советник чудный, Мира князь,
+Вечный Отец наш, Эммануил,
+Он святой Божий Сын,
+Мир пришёл спасти!
+Он Господь, Крепкий Бог,
+Советник чудный, Мира князь,
+Вечный Отец наш, Эммануил,
+Он святой Божий Сын,
+Мир пришёл спасти!"""
 
 
 def write_progress(pct: float, stage: str, started_at: float, status: str = "running", detail: str = "") -> None:
@@ -53,6 +97,11 @@ def main() -> None:
         help="Skip stem separation and transcribe instruments from existing stems in default-chudnyi.",
     )
     parser.add_argument(
+        "--lyrics-only",
+        action="store_true",
+        help="Skip stem separation & instrument transcription; analyze vocals.wav lyrics and song structure.",
+    )
+    parser.add_argument(
         "--instrument",
         default="all",
         choices=["all", "piano", "guitar", "bass", "guitar_bass"],
@@ -70,6 +119,23 @@ def main() -> None:
         def on_progress(pct: int, msg: str) -> None:
             write_progress(pct, msg, started_at)
             print(f"[{pct:3d}%] {msg}", flush=True)
+
+        if args.lyrics_only:
+            meta = load_project_meta(DEFAULT_PROJECT_ID)
+            if not meta:
+                raise RuntimeError(f"Default project metadata not found in {pdir}")
+            on_progress(15, "Распознавание слов песни и частей трека по stems/vocals.wav...")
+            analyze_project_lyrics(pdir, meta, language="ru", progress_cb=on_progress)
+            on_progress(97, "Выравнивание текста песни «Его имя — Чудный» по вокальным фразам...")
+            lyr = sync_manual_lyrics(pdir, meta, DEFAULT_CHUDNYI_LYRICS)
+            save_project_meta(DEFAULT_PROJECT_ID, meta)
+            summary = (
+                f"Готово! Частей песни: {len(lyr.get('sections', []))} | "
+                f"Строк текста: {len(lyr.get('lines', []))}"
+            )
+            write_progress(100, summary, started_at, status="completed")
+            print(f"[100%] {summary}", flush=True)
+            return
 
         if args.transcribe_only:
             meta = load_project_meta(DEFAULT_PROJECT_ID)
@@ -143,6 +209,8 @@ def main() -> None:
             instrument=args.instrument,
             progress_cb=on_progress,
         )
+        analyze_project_lyrics(pdir, meta, language="ru", progress_cb=on_progress)
+        sync_manual_lyrics(pdir, meta, DEFAULT_CHUDNYI_LYRICS)
         save_project_meta(DEFAULT_PROJECT_ID, meta)
         summary = (
             f"Готово! Пианино: {meta.get('note_count', 0)} | "

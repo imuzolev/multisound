@@ -150,7 +150,7 @@ class MultiTrackAudioEngine {
   async ensureTracksLoaded(keys) {
     const missing = keys.filter((k) => this.trackUrls[k] && !this.buffers.has(k));
     if (missing.length > 0) {
-      this._emitStatus("⏳ Загрузка и декодирование аудио...");
+      this._emitStatus("Загрузка аудио...");
     }
     try {
       await Promise.all(keys.map((k) => this.loadTrack(k)));

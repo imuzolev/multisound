@@ -1,20 +1,21 @@
 /* ============================================================================
- * StemPiano Studio — Frontend Application
- * Ultra-clean stem separation mixer + pixel-accurate images.png piano trainer
+ * StemPiano Studio — Frontend Application (Calm Studio Minimalism Edition)
+ * 6-stem mixer + 4K images.png Piano, 6-string Guitar & 4-string Bass trainer
+ * + Song Structure Map + Synchronized Lyrics Songbook with Chords Above Words
  * ============================================================================ */
 
 const NOTE_LATIN = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const NOTE_RU = ["До", "До#", "Ре", "Ре#", "Ми", "Фа", "Фа#", "Соль", "Соль#", "Ля", "Ля#", "Си"];
 
 const STEM_META = {
-  original:     { label: "Оригинал (микс)", icon: "🎵" },
-  vocals:       { label: "Вокал",           icon: "🎤" },
-  instrumental: { label: "Инструментал",    icon: "🎼" },
-  piano:        { label: "Пианино",         icon: "🎹" },
-  drums:        { label: "Барабаны",        icon: "🥁" },
-  bass:         { label: "Бас",             icon: "🎸" },
-  guitar:       { label: "Гитара",          icon: "🪕" },
-  other:        { label: "Остальное",       icon: "✨" },
+  original:     { label: "Весь трек",    color: "#d4a359" },
+  vocals:       { label: "Вокал",        color: "#d4a359" },
+  instrumental: { label: "Инструментал", color: "#8b929e" },
+  piano:        { label: "Пианино",      color: "#6b93b8" },
+  drums:        { label: "Барабаны",     color: "#8b929e" },
+  bass:         { label: "Бас",          color: "#68a885" },
+  guitar:       { label: "Гитара",       color: "#c28378" },
+  other:        { label: "Остальное",    color: "#968bb3" },
 };
 
 // ---------------- WebAudio Warm Piano Synthesizer ----------------
@@ -30,7 +31,6 @@ class PianoSynth {
       this.ctx = new AC();
       this.master = this.ctx.createGain();
       this.master.gain.value = 0.35;
-      // Subtle gentle low-pass for warm acoustic piano timbre
       this.filter = this.ctx.createBiquadFilter();
       this.filter.type = "lowpass";
       this.filter.frequency.value = 4200;
@@ -54,7 +54,6 @@ class PianoSynth {
     gain.gain.exponentialRampToValueAtTime(amp * 0.45, now + Math.min(0.25, duration * 0.5));
     gain.gain.exponentialRampToValueAtTime(0.0008, now + Math.max(0.18, duration + 0.35));
 
-    // Fundamental + 2nd & 3rd harmonics for rich piano tone
     const osc1 = this.ctx.createOscillator();
     osc1.type = "triangle";
     osc1.frequency.setValueAtTime(freq, now);
@@ -72,13 +71,19 @@ class PianoSynth {
     g3.gain.value = 0.09;
 
     osc1.connect(gain);
-    osc2.connect(g2); g2.connect(gain);
-    osc3.connect(g3); g3.connect(gain);
+    osc2.connect(g2);
+    g2.connect(gain);
+    osc3.connect(g3);
+    g3.connect(gain);
     gain.connect(this.master);
 
     const stopAt = now + Math.max(0.22, duration + 0.42);
-    osc1.start(now); osc2.start(now); osc3.start(now);
-    osc1.stop(stopAt); osc2.stop(stopAt); osc3.stop(stopAt);
+    osc1.start(now);
+    osc2.start(now);
+    osc3.start(now);
+    osc1.stop(stopAt);
+    osc2.stop(stopAt);
+    osc3.stop(stopAt);
   }
 
   playChord(notes, speed = 1) {
@@ -95,10 +100,10 @@ class PianoSynth {
     const osc = this.ctx.createOscillator();
     const g = this.ctx.createGain();
     osc.type = "sine";
-    osc.frequency.setValueAtTime(1046.5, now);
-    osc.frequency.exponentialRampToValueAtTime(1318.5, now + 0.09);
+    osc.frequency.setValueAtTime(880, now);
+    osc.frequency.exponentialRampToValueAtTime(1174.66, now + 0.09);
     g.gain.setValueAtTime(0.001, now);
-    g.gain.linearRampToValueAtTime(0.08, now + 0.015);
+    g.gain.linearRampToValueAtTime(0.07, now + 0.015);
     g.gain.exponentialRampToValueAtTime(0.0005, now + 0.16);
     osc.connect(g);
     g.connect(this.ctx.destination);
@@ -121,7 +126,6 @@ class GuitarSynth {
       this.master = this.ctx.createGain();
       this.master.gain.value = 0.55;
 
-      // Acoustic guitar body warmth resonance + smooth top air
       this.bodyFilter = this.ctx.createBiquadFilter();
       this.bodyFilter.type = "lowshelf";
       this.bodyFilter.frequency.value = 210;
@@ -149,13 +153,11 @@ class GuitarSynth {
     const buf = this.ctx.createBuffer(1, totalSamples, sr);
     const out = buf.getChannelData(0);
 
-    // Fractional-delay Karplus-Strong waveguide
     const exactPeriod = sr / freq;
     const N = Math.max(8, Math.floor(exactPeriod));
     const frac = exactPeriod - N;
     const ring = new Float32Array(N + 2);
 
-    // Pluck excitation: warm pick displacement + controlled brightness burst
     const vel = Math.max(0.15, Math.min(1.0, velocity));
     let prevNoise = 0;
     for (let i = 0; i < N; i++) {
@@ -167,7 +169,7 @@ class GuitarSynth {
     }
 
     const damping = Math.min(0.9978, 0.9915 + 0.0045 * Math.min(1.2, duration));
-    const brightness = 0.54 + 0.14 * vel; // higher -> brighter steel string
+    const brightness = 0.54 + 0.14 * vel;
     let ptr = 0;
     let prevOut = 0;
     const fadeStart = Math.max(0, totalSamples - Math.floor(sr * 0.035));
@@ -178,14 +180,11 @@ class GuitarSynth {
       const s0 = ring[ptr];
       const s1 = ring[nextPtr];
       const s2 = ring[next2Ptr];
-      // Fractional pitch interpolation + two-point string loss filter
       const delayed = (1 - frac) * s0 + frac * s1;
       const lowpassed = brightness * delayed + (1 - brightness) * (0.5 * (s1 + s2));
-      const newVal = damping * lowpassed;
-      ring[ptr] = newVal;
+      ring[ptr] = damping * lowpassed;
       ptr = nextPtr;
 
-      // Gentle DC block
       const y = delayed - 0.995 * prevOut + 0.995 * (i > 0 ? out[i - 1] : 0);
       prevOut = delayed;
       let env = 1.0;
@@ -207,7 +206,6 @@ class GuitarSynth {
 
   playChord(notes, speed = 1) {
     if (!notes || !notes.length) return;
-    // Natural downstroke strum from thickest string (6) to thinnest string (1) (~12 ms stagger)
     const ordered = [...notes].sort((a, b) => (b.string || 0) - (a.string || 0) || a.midi - b.midi);
     const stagger = ordered.length >= 2 ? 0.012 : 0;
     ordered.forEach((n, idx) => {
@@ -235,7 +233,6 @@ class BassSynth {
       this.master = this.ctx.createGain();
       this.master.gain.value = 0.52;
 
-      // Subtle low-mid warmth punch so E1..G2 read clearly even on laptop speakers
       this.punchEq = this.ctx.createBiquadFilter();
       this.punchEq.type = "peaking";
       this.punchEq.frequency.value = 145;
@@ -258,7 +255,6 @@ class BassSynth {
     const amp = vel * 0.44;
     const dur = Math.min(2.2, Math.max(0.24, duration));
 
-    // Dynamic low-pass pluck filter envelope
     const lpf = this.ctx.createBiquadFilter();
     lpf.type = "lowpass";
     lpf.Q.value = 2.0;
@@ -273,7 +269,6 @@ class BassSynth {
     env.gain.exponentialRampToValueAtTime(amp * 0.68, now + Math.min(0.16, dur * 0.45));
     env.gain.exponentialRampToValueAtTime(0.0008, now + dur + 0.18);
 
-    // Fundamental + 2nd & 3rd harmonics for studio fingered bass articulation
     const oscFund = this.ctx.createOscillator();
     oscFund.type = "triangle";
     oscFund.frequency.setValueAtTime(freq, now);
@@ -291,14 +286,20 @@ class BassSynth {
     gOct.gain.value = 0.24;
 
     oscFund.connect(lpf);
-    oscSaw.connect(gSaw); gSaw.connect(lpf);
-    oscOct.connect(gOct); gOct.connect(lpf);
+    oscSaw.connect(gSaw);
+    gSaw.connect(lpf);
+    oscOct.connect(gOct);
+    gOct.connect(lpf);
     lpf.connect(env);
     env.connect(this.master);
 
     const stopAt = now + dur + 0.22;
-    oscFund.start(now); oscSaw.start(now); oscOct.start(now);
-    oscFund.stop(stopAt); oscSaw.stop(stopAt); oscOct.stop(stopAt);
+    oscFund.start(now);
+    oscSaw.start(now);
+    oscOct.start(now);
+    oscFund.stop(stopAt);
+    oscSaw.stop(stopAt);
+    oscOct.stop(stopAt);
   }
 
   playChord(notes, speed = 1) {
@@ -336,15 +337,19 @@ const BASS_TUNING = [
   { string: 4, midi: 28, short: "E", full: "E1", ru: "Ми1", gauge: 4.55, wound: true },
 ];
 
+// Calm matte studio finger palette (zero neon glow)
 const FINGER_COLORS = {
-  0: { fill: "#14b8a6", glow: "rgba(45, 212, 191, 0.85)", text: "#042f2e", name: "Откр." },
-  1: { fill: "#38bdf8", glow: "rgba(56, 189, 248, 0.85)", text: "#082f49", name: "1 (указ.)" },
-  2: { fill: "#fbbf24", glow: "rgba(251, 191, 36, 0.88)", text: "#451a03", name: "2 (сред.)" },
-  3: { fill: "#fb7185", glow: "rgba(251, 113, 133, 0.85)", text: "#4c0519", name: "3 (безым.)" },
-  4: { fill: "#c084fc", glow: "rgba(192, 132, 252, 0.85)", text: "#2e1065", name: "4 (мизин.)" },
+  0: { fill: "#68a885", halo: "rgba(104, 168, 133, 0.22)", text: "#111914", name: "откр." },
+  1: { fill: "#6b93b8", halo: "rgba(107, 147, 184, 0.22)", text: "#10171f", name: "1 указ." },
+  2: { fill: "#d4a359", halo: "rgba(212, 163, 89, 0.22)",  text: "#1a150e", name: "2 сред." },
+  3: { fill: "#c28378", halo: "rgba(194, 131, 120, 0.22)", text: "#1c1210", name: "3 безым." },
+  4: { fill: "#968bb3", halo: "rgba(150, 139, 179, 0.22)", text: "#16141d", name: "4 мизин." },
 };
 
-const ROMAN_FRETS = ["0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI", "XXII"];
+const ROMAN_FRETS = [
+  "0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI",
+  "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI", "XXII",
+];
 
 function getActiveSynth() {
   if (state.instrument === "guitar") return guitarSynth;
@@ -361,14 +366,16 @@ function getInstrumentSpec(inst = state.instrument) {
 
 // ---------------- Global Application State ----------------
 const state = {
-  layout: null,           // 88-key exact pixel geometry of images.png
+  layout: null,
   keyByMidi: new Map(),
   models: [],
   projects: [],
   currentProjectId: null,
-  project: null,          // project meta + stems
+  project: null,
   scores: { piano: null, guitar: null, bass: null },
-  score: null,            // active instrument score { notes, bpm, key_signature, duration, ... }
+  score: null,
+  lyrics: null,           // { sections, lines, raw_text, has_vocals, ... }
+  effectiveSections: [],  // always non-empty contiguous sections [0..duration]
   filteredSteps: [],
 
   // Active instrument: "piano" | "guitar" | "bass"
@@ -376,23 +383,29 @@ const state = {
 
   // Trainer settings
   learningMode: "play",   // "play" | "step" | "wait"
-  audioSource: "original",// "original" | "only_instrument" | "instrument_vocals" | "bass_drums" | "backing_minus" | "synth" | "mixer"
-  handFilter: "both",     // "both" | "right" | "left" (piano)
-  fretLabelMode: "frets", // "frets" | "notes" | "fingers" (guitar/bass)
-  stringOrder: "tab",     // "tab" (1st top) | "topview" (thickest top)
-  neckZoom: "full",       // "full" | "active"
-  capoMode: "0",          // "0" | "auto" | "1".."7"
+  audioSource: "original",
+  handFilter: "both",
+  fretLabelMode: "frets",
+  stringOrder: "tab",
+  neckZoom: "full",
+  capoMode: "0",
   effectiveCapo: 0,
   recommendedCapo: { capo: 0, shapeKey: "", label: "" },
-  notation: "latin",      // "latin" | "ru"
-  zoomMode: "auto",       // "auto" | "full" | "close" (piano)
+  notation: "latin",
+  zoomMode: "auto",
   speed: 1.0,
-  transpose: 0,           // -12 .. +12 semitones
+  transpose: 0,
   keepDrumsUnpitched: true,
   synthAssist: true,
   showNextPreview: true,
 
-  // Cached transposed & Viterbi-refingered notes for 60fps rendering
+  // Songbook display mode: "lyrics" | "steps"
+  songbookView: "lyrics",
+  _songbookRenderKey: "",
+  _phraseStripKey: "",
+  _activeSectionId: "",
+
+  // Cached transposed & Viterbi-refingered notes
   _notesCacheKey: "",
   _notesCache: [],
 
@@ -401,7 +414,7 @@ const state = {
   _builtFretboardKey: "",
 
   // Mixer track settings
-  mixerState: {},         // stemKey -> { volume: 1.0, muted: false, solo: false }
+  mixerState: {},
 
   // Playback state
   isPlaying: false,
@@ -411,6 +424,7 @@ const state = {
   lastSynthNoteIdx: -1,
   loopA: null,
   loopB: null,
+  loopLabel: "",
   autoStepEnabled: false,
   autoStepTimer: null,
   stepSnippetTimer: null,
@@ -418,7 +432,7 @@ const state = {
   // Wait / Practice mode & Interactive Fretboard Plucks
   waitPressedMidis: new Set(),
   userPressedMidis: new Set(),
-  userPluckedStrings: new Map(), // stringNum -> { fret, midi, timeMs }
+  userPluckedStrings: new Map(),
 
   // Active background job polling
   activeJobId: null,
@@ -439,15 +453,11 @@ function fmtTime(sec) {
   if (!Number.isFinite(sec) || sec < 0) sec = 0;
   const m = Math.floor(sec / 60);
   const s = Math.floor(sec % 60);
-  const d = Math.floor((sec % 1) * 10);
-  return `${m}:${String(s).padStart(2, "0")}.${d}`;
+  return `${m}:${String(s).padStart(2, "0")}`;
 }
 
 function fmtTimeShort(sec) {
-  if (!Number.isFinite(sec) || sec < 0) sec = 0;
-  const m = Math.floor(sec / 60);
-  const s = Math.floor(sec % 60);
-  return `${m}:${String(s).padStart(2, "0")}`;
+  return fmtTime(sec);
 }
 
 function formatNoteName(midi, includeOctave = true) {
@@ -457,20 +467,30 @@ function formatNoteName(midi, includeOctave = true) {
   return includeOctave ? `${base}${oct}` : base;
 }
 
+function escapeHtml(s) {
+  return String(s || "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  }[c]));
+}
+
 function showToast(msg, type = "info") {
   const wrap = document.getElementById("toastContainer");
+  if (!wrap) return;
   const el = document.createElement("div");
   el.className = `toast ${type}`;
   el.textContent = msg;
   wrap.appendChild(el);
   setTimeout(() => {
     el.style.opacity = "0";
-    el.style.transition = "opacity 0.25s";
-    setTimeout(() => el.remove(), 260);
-  }, 3600);
+    el.style.transition = "opacity 0.22s";
+    setTimeout(() => el.remove(), 240);
+  }, 3200);
 }
 
-// ---------------- API Calls ----------------
 async function apiGet(url) {
   const res = await fetch(url);
   if (!res.ok) {
@@ -506,7 +526,8 @@ async function init() {
     if (state.projects.length > 0) {
       await loadProject(state.projects[0].id);
     } else {
-      document.getElementById("trainerTrackTitle").textContent = "Нет загруженных проектов — загрузите аудио/видео";
+      const metaEl = document.getElementById("trainerMetaText");
+      if (metaEl) metaEl.textContent = "Нет загруженных проектов";
     }
 
     requestAnimationFrame(renderLoop);
@@ -519,6 +540,7 @@ async function init() {
 function populateModelSelects() {
   const sel1 = document.getElementById("modelSelect");
   const sel2 = document.getElementById("reprocessModelSelect");
+  if (!sel1 || !sel2) return;
   sel1.innerHTML = "";
   sel2.innerHTML = "";
   state.models.forEach((m) => {
@@ -536,47 +558,50 @@ function populateModelSelects() {
 }
 
 function updateModelDescription() {
-  const id = document.getElementById("modelSelect").value;
-  const m = state.models.find((x) => x.id === id);
-  document.getElementById("modelDesc").textContent = m ? m.description : "";
+  const sel = document.getElementById("modelSelect");
+  const desc = document.getElementById("modelDesc");
+  if (!sel || !desc) return;
+  const m = state.models.find((x) => x.id === sel.value);
+  desc.textContent = m ? m.description : "";
 }
 
 function populateProjectSelectors() {
   const sel = document.getElementById("projectSelect");
-  sel.innerHTML = "";
-  state.projects.forEach((p) => {
-    const opt = document.createElement("option");
-    opt.value = p.id;
-    opt.textContent = p.is_default ? `★ ${p.title}` : p.title;
-    if (p.id === state.currentProjectId) opt.selected = true;
-    sel.appendChild(opt);
-  });
+  if (sel) {
+    sel.innerHTML = "";
+    state.projects.forEach((p) => {
+      const opt = document.createElement("option");
+      opt.value = p.id;
+      opt.textContent = p.title;
+      if (p.id === state.currentProjectId) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  }
 
-  document.getElementById("projectsCountBadge").textContent = `${state.projects.length} проектов`;
+  const countBadge = document.getElementById("projectsCountBadge");
+  if (countBadge) countBadge.textContent = `${state.projects.length} проектов`;
+
   const grid = document.getElementById("projectsGrid");
+  if (!grid) return;
   grid.innerHTML = "";
   state.projects.forEach((p) => {
     const card = document.createElement("div");
     card.className = `project-card ${p.id === state.currentProjectId ? "active" : ""}`;
     const stemCount = Object.keys(p.stems || {}).length;
     card.innerHTML = `
-      <div class="project-card-title">${p.is_default ? "★ " : ""}${escapeHtml(p.title)}</div>
+      <div class="project-card-title">${escapeHtml(p.title)}</div>
       <div class="project-card-meta">
-        <span class="badge badge-blue">${fmtTimeShort(p.duration || 0)}</span>
-        <span class="badge">${stemCount} дорожек</span>
-        ${p.has_notes ? '<span class="badge badge-amber">🎹 Пианино</span>' : ""}
-        ${p.has_guitar_notes ? '<span class="badge badge-amber">🎸 Гитара</span>' : ""}
-        ${p.has_bass_notes ? '<span class="badge badge-green">🎸 Бас</span>' : ""}
-        ${p.model_name ? `<span class="badge">${escapeHtml(p.model_name)}</span>` : ""}
+        <span class="badge">${fmtTimeShort(p.duration || 0)}</span>
+        <span class="badge">${stemCount} дор.</span>
+        ${p.has_notes ? '<span class="badge">Пианино</span>' : ""}
+        ${p.has_guitar_notes ? '<span class="badge">Гитара</span>' : ""}
+        ${p.has_bass_notes ? '<span class="badge">Бас</span>' : ""}
+        ${p.has_lyrics ? '<span class="badge badge-accent">Текст</span>' : ""}
       </div>
     `;
     card.addEventListener("click", () => loadProject(p.id));
     grid.appendChild(card);
   });
-}
-
-function escapeHtml(s) {
-  return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
 // ---------------- Load Project & Switch Instrument ----------------
@@ -594,13 +619,16 @@ async function loadProject(projectId) {
       guitar: scObj.guitar || null,
       bass: scObj.bass || null,
     };
+    state.lyrics = data.lyrics || null;
     state.score = state.scores[state.instrument] || null;
     const anyScore = state.scores.piano || state.scores.guitar || state.scores.bass;
-    state.duration = (anyScore && anyScore.duration) || state.project.duration || 0;
+    state.duration = (anyScore && anyScore.duration) || state.project.duration || (state.lyrics && state.lyrics.duration) || 0;
     state.currentTime = 0;
     state.currentStepIndex = 0;
     state.transpose = 0;
     state._notesCacheKey = "";
+    state._songbookRenderKey = "";
+    state._phraseStripKey = "";
     state.waitPressedMidis.clear();
     state.userPluckedStrings.clear();
 
@@ -610,15 +638,20 @@ async function loadProject(projectId) {
     setupAudioElements();
     applyInstrumentStageUI();
     rebuildFilteredSteps();
+    rebuildEffectiveSections();
     updateTrainerHeader();
+
     if (state.instrument === "piano") {
       applyZoomMode();
     } else {
       buildFretboardSVG(true);
       applyFretboardZoom();
     }
-    renderTimelineDensity();
+
+    renderSongMap();
     renderStepStrip();
+    updateSongbookAndSectionUI(true);
+    updateTimelineUI();
     renderMixerList();
     updateAudioSourceAvailability();
 
@@ -628,7 +661,6 @@ async function loadProject(projectId) {
       updateLiveReadout();
     }
 
-    // Check if there is an active job on this project
     if (data.active_job) {
       startJobPolling(data.active_job.job_id, state.project.title);
     }
@@ -649,11 +681,12 @@ function setInstrument(newInst) {
   state.instrument = newInst;
   state.score = state.scores[newInst] || null;
   state._notesCacheKey = "";
+  state._songbookRenderKey = "";
+  state._phraseStripKey = "";
   state.waitPressedMidis.clear();
   state.userPluckedStrings.clear();
   _lastReadoutKey = "";
 
-  // If user was on Bass+Drums preset and switched to Piano/Guitar, move to Only Instrument cleanly
   if (state.audioSource === "bass_drums" && newInst !== "bass") {
     state.audioSource = "only_instrument";
   }
@@ -674,13 +707,12 @@ function setInstrument(newInst) {
     requestAnimationFrame(() => applyFretboardZoom());
   }
 
-  renderTimelineDensity();
   renderStepStrip();
+  updateSongbookAndSectionUI(true);
   highlightActiveStepChip();
   updateLiveReadout();
   updateWaitPills();
 
-  // Seamless audio track update if currently playing
   if (state.isPlaying && !isPureSynthMode()) {
     applyAudioVolumes(true);
   }
@@ -692,22 +724,11 @@ function applyInstrumentStageUI() {
   const isGuitar = inst === "guitar";
   const isBass = inst === "bass";
 
-  // Switcher active state & per-instrument note counts
   document.querySelectorAll("#instrumentSwitcher .inst-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.instrument === inst);
   });
 
-  const pCount = state.scores.piano?.notes?.length;
-  const gCount = state.scores.guitar?.notes?.length;
-  const bCount = state.scores.bass?.notes?.length;
-  const metaP = document.getElementById("instMetaPiano");
-  const metaG = document.getElementById("instMetaGuitar");
-  const metaB = document.getElementById("instMetaBass");
-  if (metaP) metaP.textContent = pCount != null ? `${pCount} нот · 4K` : "88 клавиш · 4K";
-  if (metaG) metaG.textContent = gCount != null ? `${gCount} нот · 6 струн` : "Не распознано";
-  if (metaB) metaB.textContent = bCount != null ? `${bCount} нот · 4 струны` : "Не распознано";
-
-  // Contextual toolbar controls
+  // Settings popover instrument-specific rows
   document.getElementById("pianoHandControl")?.classList.toggle("hidden", !isPiano);
   document.getElementById("pianoZoomControl")?.classList.toggle("hidden", !isPiano);
   document.getElementById("fretLabelControl")?.classList.toggle("hidden", isPiano);
@@ -715,34 +736,24 @@ function applyInstrumentStageUI() {
   document.getElementById("neckZoomControl")?.classList.toggle("hidden", isPiano);
   document.getElementById("capoControl")?.classList.toggle("hidden", !isGuitar);
 
-  // HUD panels
+  // Stage header HUD panels
   document.getElementById("hudPiano")?.classList.toggle("hidden", !isPiano);
   document.getElementById("hudGuitar")?.classList.toggle("hidden", !isGuitar);
   document.getElementById("hudBass")?.classList.toggle("hidden", !isBass);
 
-  // Stage viewports & legends
+  // Viewports & ? Legend lists
   document.getElementById("pianoViewport")?.classList.toggle("hidden", !isPiano);
   document.getElementById("fretboardStage")?.classList.toggle("hidden", isPiano);
   document.getElementById("legendPiano")?.classList.toggle("hidden", !isPiano);
   document.getElementById("legendFretboard")?.classList.toggle("hidden", isPiano);
 
-  // Learning mode subtitles & wait hint text
-  const subPlay = document.getElementById("modeSubPlay");
-  const subWait = document.getElementById("modeSubWait");
   const waitTxt = document.getElementById("waitModeHintText");
-  if (subPlay) {
-    subPlay.textContent = isPiano ? "Аудио + падающие ноты" : "Аудио + живая табулатура";
-  }
-  if (subWait) {
-    subWait.textContent = isPiano ? "Ждёт нажатия клавиш" : "Кликните нужные лады на грифе";
-  }
   if (waitTxt) {
-    waitTxt.innerHTML = isPiano
-      ? '🎯 Нажмите подсвеченные клавиши на <strong>images.png</strong> (или на MIDI-клавиатуре) — шаг переключится автоматически'
-      : `🎯 Нажмите подсвеченные лады / открытые струны на <strong>грифе ${isBass ? "бас-гитары" : "гитары"}</strong> (или на MIDI) — шаг переключится автоматически`;
+    waitTxt.textContent = isPiano
+      ? "Тренировка: нажмите подсвеченные клавиши на клавиатуре (или на MIDI-устройстве)"
+      : `Тренировка: нажмите подсвеченные лады на грифе ${isBass ? "бас-гитары" : "гитары"} (или на MIDI)`;
   }
 
-  // Missing score overlay for older projects without guitar_notes.json / bass_notes.json
   const missingOverlay = document.getElementById("missingScoreOverlay");
   if (missingOverlay) {
     const missing = !isPiano && (!state.score || !Array.isArray(state.score.notes));
@@ -756,6 +767,7 @@ function applyInstrumentStageUI() {
   }
 }
 
+// ---------------- Key Signature, Metadata & Tuning Indicator ----------------
 function parseKeySignature(keySig) {
   if (!keySig) return null;
   const m = String(keySig).match(/^([A-G]#?)(m|\s+major)/i);
@@ -766,14 +778,17 @@ function parseKeySignature(keySig) {
   return { pc, isMinor };
 }
 
-function formatShiftedKey(keySig, semitones, compact = false) {
+function formatShiftedKey(keySig, semitones, style = "full") {
   const parsed = parseKeySignature(keySig);
   if (!parsed) return keySig || "—";
   const newPc = ((parsed.pc + semitones) % 12 + 12) % 12;
   const lat = NOTE_LATIN[newPc];
   const ru = NOTE_RU[newPc];
-  if (compact) {
-    return parsed.isMinor ? `${lat}m` : `${lat}`;
+  if (style === "compact") {
+    return parsed.isMinor ? `${lat}m` : lat;
+  }
+  if (style === "ru") {
+    return parsed.isMinor ? `${ru} минор` : `${ru} мажор`;
   }
   return parsed.isMinor
     ? `${lat}m (${ru} минор)`
@@ -795,7 +810,7 @@ function populateTransposeSelects() {
       const opt = document.createElement("option");
       opt.value = String(st);
       const sign = st > 0 ? `+${st}` : String(st);
-      const keyTxt = baseKey ? ` · ${formatShiftedKey(baseKey, st, true)}` : "";
+      const keyTxt = baseKey ? ` · ${formatShiftedKey(baseKey, st, "compact")}` : "";
       opt.textContent = st === 0 ? `0 (Ориг.${keyTxt})` : `${sign} пт${keyTxt}`;
       if (st === state.transpose) opt.selected = true;
       sel.appendChild(opt);
@@ -810,58 +825,83 @@ function populateTransposeSelects() {
 function updateTrainerHeader() {
   const p = state.project;
   if (!p) return;
-  document.getElementById("trainerTrackTitle").textContent = p.title;
-  document.getElementById("mixerProjectTitle").textContent = `Микшер: ${p.title}`;
 
-  const badges = document.getElementById("trainerBadges");
+  const titleEl = document.getElementById("trainerTrackTitle");
+  if (titleEl) titleEl.textContent = p.title;
+  const mixTitle = document.getElementById("mixerProjectTitle");
+  if (mixTitle) mixTitle.textContent = `Микшер: ${p.title}`;
+
+  // Compact single-line plain text metadata: "112 BPM · Соль мажор"
   const sc = state.score || state.scores.piano || state.scores.guitar || state.scores.bass;
-  const activeSc = state.score;
-  const parts = [];
-  parts.push(`<span class="badge badge-blue">⏱ ${fmtTimeShort(state.duration)}</span>`);
-  if (sc && sc.bpm) parts.push(`<span class="badge">♩ ~${Math.round(sc.bpm)} BPM</span>`);
+  const metaParts = [];
+  if (sc && sc.bpm) {
+    metaParts.push(`${Math.round(sc.bpm)} BPM`);
+  }
   if (sc && sc.key_signature) {
-    const keyLabel = formatShiftedKey(sc.key_signature, state.transpose, false);
-    const shiftSuffix = state.transpose !== 0 ? ` (${state.transpose > 0 ? "+" : ""}${state.transpose} пт)` : "";
-    parts.push(`<span class="badge badge-green">🎼 Тональность: ${escapeHtml(keyLabel)}${shiftSuffix}</span>`);
+    metaParts.push(formatShiftedKey(sc.key_signature, state.transpose, "ru"));
+  } else if (state.duration > 0) {
+    metaParts.push(fmtTimeShort(state.duration));
   }
-  const instIcon = state.instrument === "piano" ? "🎹" : "🎸";
-  const instTitle = state.instrument === "piano" ? "Пианино" : (state.instrument === "guitar" ? "Гитара (EADGBE)" : "Бас (EADG)");
-  if (activeSc && activeSc.notes) {
-    const capoTag = state.instrument === "guitar" && state.effectiveCapo > 0 ? ` · Капо ${state.effectiveCapo}` : "";
-    parts.push(`<span class="badge badge-amber">${instIcon} ${instTitle}: ${getFilteredNotes().length} нот · ${state.filteredSteps.length} шагов${capoTag}</span>`);
+  const metaTextEl = document.getElementById("trainerMetaText");
+  if (metaTextEl) {
+    metaTextEl.textContent = metaParts.join(" · ") || "—";
   }
-  if (p.model_name) parts.push(`<span class="badge">✨ ${escapeHtml(p.model_name)}</span>`);
-  badges.innerHTML = parts.join("");
 
+  // Tuning indicator next to "Настройки вида и строя" (shown only when transpose != 0 or capo > 0)
+  const tuningEl = document.getElementById("tuningIndicator");
+  if (tuningEl) {
+    const tParts = [];
+    if (state.transpose !== 0) {
+      tParts.push(`${state.transpose > 0 ? "+" : ""}${state.transpose} пт`);
+    }
+    if (state.instrument === "guitar" && state.effectiveCapo > 0) {
+      tParts.push(`Капо ${state.effectiveCapo}`);
+    }
+    if (tParts.length > 0) {
+      tuningEl.textContent = tParts.join(" · ");
+      tuningEl.classList.remove("hidden");
+    } else {
+      tuningEl.textContent = "";
+      tuningEl.classList.add("hidden");
+    }
+  }
+
+  // Export buttons inside popover
   const dlMidi = document.getElementById("btnDownloadMidi");
-  const midiAvail = p.midi_available
-    ? Boolean(p.midi_available[state.instrument])
-    : (state.instrument === "piano" && Boolean(p.has_midi));
+  if (dlMidi) {
+    const midiAvail = p.midi_available
+      ? Boolean(p.midi_available[state.instrument])
+      : (state.instrument === "piano" && Boolean(p.has_midi));
 
-  if (midiAvail) {
-    const params = new URLSearchParams();
-    params.set("instrument", state.instrument);
-    if (state.transpose !== 0) params.set("transpose", String(state.transpose));
-    dlMidi.href = `/api/projects/${encodeURIComponent(p.id)}/midi?${params.toString()}`;
-    const trTag = state.transpose !== 0 ? ` (${state.transpose > 0 ? "+" : ""}${state.transpose})` : "";
-    dlMidi.textContent = `⬇ MIDI${trTag}`;
-    dlMidi.classList.remove("hidden");
-  } else {
-    dlMidi.classList.add("hidden");
+    if (midiAvail) {
+      const params = new URLSearchParams();
+      params.set("instrument", state.instrument);
+      if (state.transpose !== 0) params.set("transpose", String(state.transpose));
+      dlMidi.href = `/api/projects/${encodeURIComponent(p.id)}/midi?${params.toString()}`;
+      const trTag = state.transpose !== 0 ? ` (${state.transpose > 0 ? "+" : ""}${state.transpose})` : "";
+      dlMidi.textContent = `MIDI${trTag}`;
+      dlMidi.classList.remove("hidden");
+    } else {
+      dlMidi.classList.add("hidden");
+    }
   }
 
   const dlTab = document.getElementById("btnDownloadTab");
   if (dlTab) {
+    const activeSc = state.score;
     const canTab = state.instrument !== "piano" && activeSc && activeSc.notes && activeSc.notes.length > 0;
     dlTab.classList.toggle("hidden", !canTab);
   }
 
-  document.getElementById("timeDuration").textContent = fmtTime(state.duration);
-  document.getElementById("mixerTimeDur").textContent = fmtTimeShort(state.duration);
-  document.getElementById("mixerSeek").max = Math.max(1, state.duration);
+  const durEl = document.getElementById("timeDuration");
+  if (durEl) durEl.textContent = fmtTime(state.duration);
+  const mixDur = document.getElementById("mixerTimeDur");
+  if (mixDur) mixDur.textContent = fmtTimeShort(state.duration);
+  const mixSeek = document.getElementById("mixerSeek");
+  if (mixSeek) mixSeek.max = Math.max(1, state.duration);
 }
 
-// ---------------- Audio Engine (Web Audio API + Signalsmith Stretch) ----------------
+// ---------------- Audio Engine Controls ----------------
 function isPureSynthMode() {
   return getActiveTab() !== "stems" && state.audioSource === "synth";
 }
@@ -872,12 +912,13 @@ function getEffectiveStemTranspose(key) {
 }
 
 function setTransposeStatus(text) {
+  const clean = String(text || "").replace(/^⏳\s*/, "");
   const b1 = document.getElementById("transposeStatusBadge");
   const b2 = document.getElementById("mixerTransposeStatus");
   [b1, b2].forEach((el) => {
     if (!el) return;
-    if (text) {
-      el.textContent = text;
+    if (clean) {
+      el.textContent = clean;
       el.classList.remove("hidden");
     } else {
       el.classList.add("hidden");
@@ -891,6 +932,8 @@ function setTranspose(newSemitones) {
 
   state.transpose = clamped;
   state._notesCacheKey = "";
+  state._songbookRenderKey = "";
+  state._phraseStripKey = "";
   state.waitPressedMidis.clear();
 
   syncEffectiveCapo();
@@ -903,14 +946,13 @@ function setTranspose(newSemitones) {
     buildFretboardSVG(true);
     applyFretboardZoom();
   }
-  renderTimelineDensity();
   renderStepStrip();
+  updateSongbookAndSectionUI(true);
   renderMixerList();
   syncStepIndexToTime(state.currentTime);
   updateLiveReadout();
   updateWaitPills();
 
-  // Instant, click-free real-time pitch shift in Web Audio Signalsmith Stretch!
   audioEngine.setTranspose(
     state.transpose,
     state.keepDrumsUnpitched,
@@ -945,11 +987,11 @@ function setupAudioElements() {
 function updateAudioSourceAvailability() {
   const sel = document.getElementById("audioSourceSelect");
   if (!sel) return;
-  const inst = state.instrument; // "piano" | "guitar" | "bass"
+  const inst = state.instrument;
   const instNames = {
-    piano: { only: "Только пианино", voc: "Пианино + Вокал", minus: "Минус без пианино (для практики)" },
-    guitar: { only: "Только гитара", voc: "Гитара + Вокал", minus: "Минус без гитары (для практики)" },
-    bass: { only: "Только бас-гитара", voc: "Бас + Вокал", minus: "Минус без баса (для практики)" },
+    piano:  { only: "Только пианино", voc: "Пианино + Вокал", minus: "Минус (без пианино)" },
+    guitar: { only: "Только гитара",  voc: "Гитара + Вокал",  minus: "Минус (без гитары)" },
+    bass:   { only: "Только бас",     voc: "Бас + Вокал",     minus: "Минус (без баса)" },
   }[inst];
 
   const hasInst = audioEngine.hasTrack(inst);
@@ -991,7 +1033,7 @@ function getActiveTab() {
 function computeGainsMap() {
   const tab = getActiveTab();
   const mode = tab === "stems" ? "mixer" : state.audioSource;
-  const inst = state.instrument; // "piano" | "guitar" | "bass"
+  const inst = state.instrument;
 
   const stemKeys = Object.keys(state.mixerState);
   const anySolo = stemKeys.some((k) => state.mixerState[k].solo);
@@ -1006,31 +1048,22 @@ function computeGainsMap() {
     } else if (mode === "only_instrument" || mode === "piano") {
       vol = key === inst ? 1.0 : 0;
     } else if (mode === "instrument_vocals" || mode === "piano_vocals") {
-      vol = (key === inst || key === "vocals") ? 1.0 : 0;
+      vol = key === inst || key === "vocals" ? 1.0 : 0;
     } else if (mode === "bass_drums") {
-      vol = (key === "bass" || key === "drums") ? 1.0 : 0;
+      vol = key === "bass" || key === "drums" ? 1.0 : 0;
     } else if (mode === "backing_minus") {
-      // Sum all phase-coherent stems EXCEPT the currently selected instrument!
-      if (key === "original" || key === "instrumental" || key === inst) {
-        vol = 0;
-      } else {
-        vol = 1.0;
-      }
+      vol = key === "original" || key === "instrumental" || key === inst ? 0 : 1.0;
     } else if (mode === "mixer") {
       if (key === "original") {
         vol = stemKeys.length === 0 ? 1.0 : 0;
       } else {
         const ms = state.mixerState[key];
-        if (!ms) {
+        if (!ms || ms.muted || (anySolo && !ms.solo)) {
           vol = 0;
-        } else if (ms.muted || (anySolo && !ms.solo)) {
+        } else if (key === "instrumental" && stemKeys.includes("piano") && !ms.solo) {
           vol = 0;
         } else {
-          if (key === "instrumental" && stemKeys.includes("piano") && !ms.solo) {
-            vol = 0;
-          } else {
-            vol = Math.min(1.0, ms.volume);
-          }
+          vol = Math.min(1.0, ms.volume);
         }
       }
     }
@@ -1058,7 +1091,6 @@ function getAudibleTrackKeys() {
     );
   }
 
-  // In mixer mode, keep all active stems synchronized so unmuting/soloing mid-playback is instant & click-free
   const stemKeys = Object.keys(state.mixerState);
   if (!stemKeys.length) return audioEngine.hasTrack("original") ? ["original"] : [];
   return stemKeys.filter((k) => {
@@ -1086,8 +1118,10 @@ function setPlaybackSpeed(newSpeed) {
   state.speed = Math.max(0.2, Math.min(1.25, Number(newSpeed) || 1.0));
   audioEngine.setSpeed(state.speed, getAudibleTrackKeys(), computeGainsMap());
 
-  document.getElementById("speedSlider").value = state.speed;
-  document.getElementById("speedValue").textContent = `${state.speed.toFixed(2)}×`;
+  const sl = document.getElementById("speedSlider");
+  if (sl) sl.value = state.speed;
+  const valEl = document.getElementById("speedValue");
+  if (valEl) valEl.textContent = `${state.speed.toFixed(2)}×`;
   document.querySelectorAll(".speed-btn").forEach((b) => {
     b.classList.toggle("active", Math.abs(parseFloat(b.dataset.speed) - state.speed) < 0.02);
   });
@@ -1106,6 +1140,8 @@ function seekTo(timeSec) {
   syncStepIndexToTime(t);
   updateLastSynthIdx(t);
   updateTimelineUI();
+  updateSongbookAndSectionUI(false);
+  highlightActiveStepChip();
   updateLiveReadout();
 }
 
@@ -1127,9 +1163,7 @@ function startPlayback() {
     audioEngine.stop();
     getActiveSynth().ensure();
   } else {
-    const keys = getAudibleTrackKeys();
-    const gains = computeGainsMap();
-    audioEngine.play(state.currentTime, keys, gains).catch((err) => {
+    audioEngine.play(state.currentTime, getAudibleTrackKeys(), computeGainsMap()).catch((err) => {
       console.error("Audio playback failed:", err);
       showToast("Ошибка воспроизведения аудио: " + err.message, "error");
     });
@@ -1154,10 +1188,19 @@ function togglePlayback() {
 }
 
 function updatePlayButtons() {
-  const btn1 = document.getElementById("btnPlayPause");
+  const iconPlay = document.getElementById("iconPlay");
+  const iconPause = document.getElementById("iconPause");
+  const lbl1 = document.getElementById("btnPlayPauseLabel");
   const btn2 = document.getElementById("btnMixerPlay");
-  btn1.textContent = state.isPlaying ? "⏸ Пауза" : "▶ Играть";
-  btn2.textContent = state.isPlaying ? "⏸ Пауза" : "▶ Слушать микс";
+
+  if (iconPlay && iconPause && lbl1) {
+    iconPlay.classList.toggle("hidden", state.isPlaying);
+    iconPause.classList.toggle("hidden", !state.isPlaying);
+    lbl1.textContent = state.isPlaying ? "Пауза" : "Старт";
+  }
+  if (btn2) {
+    btn2.textContent = state.isPlaying ? "Пауза" : "Слушать микс";
+  }
 }
 
 function clearStepSnippetTimer() {
@@ -1173,21 +1216,19 @@ function computeRecommendedCapo() {
   const anyScore = gScore || state.scores.piano || state.score;
   const parsed = parseKeySignature(anyScore && anyScore.key_signature);
   if (!parsed) {
-    return { capo: 0, shapeKey: "", label: "Открытый строй (капо не требуется)" };
+    return { capo: 0, shapeKey: "", label: "" };
   }
 
   const soundedPc = ((parsed.pc + state.transpose) % 12 + 12) % 12;
   const isMinor = parsed.isMinor;
 
-  // Guitar open-chord friendliness score by relative shape key
-  const majorScores = { 7: 5.0, 0: 4.8, 2: 4.6, 9: 4.4, 4: 4.2, 5: 2.0 }; // G, C, D, A, E, F
-  const minorScores = { 4: 5.0, 9: 4.9, 2: 4.3, 11: 2.8, 6: 2.2 };         // Em, Am, Dm, Bm, F#m
+  const majorScores = { 7: 5.0, 0: 4.8, 2: 4.6, 9: 4.4, 4: 4.2, 5: 2.0 };
+  const minorScores = { 4: 5.0, 9: 4.9, 2: 4.3, 11: 2.8, 6: 2.2 };
   const shapeTable = isMinor ? minorScores : majorScores;
   const shapeLabels = isMinor
     ? { 4: "Em/G/Am/C", 9: "Am/C/G/F", 2: "Dm/Bb/C/F" }
     : { 7: "G/C/Em/D", 0: "C/G/Am/F", 2: "D/G/Bm/A", 9: "A/D/E/F#m", 4: "E/A/B/C#m" };
 
-  // Also count open-string resonance hits across transposed guitar notes
   const gNotes = gScore?.notes || [];
   let bestCapo = 0;
   let bestVal = -999;
@@ -1216,16 +1257,12 @@ function computeRecommendedCapo() {
   const shapeName = `${NOTE_LATIN[bestShapePc]}${isMinor ? "m" : ""}`;
   const forms = shapeLabels[bestShapePc] || shapeName;
   if (bestCapo === 0) {
-    return {
-      capo: 0,
-      shapeKey: shapeName,
-      label: `Удобные открытые аккорды (${forms}) — капо не нужен`,
-    };
+    return { capo: 0, shapeKey: shapeName, label: "" };
   }
   return {
     capo: bestCapo,
     shapeKey: shapeName,
-    label: `Капо на ${bestCapo} ладу → открытые формы ${forms}`,
+    label: `Капо ${bestCapo} → формы ${forms}`,
   };
 }
 
@@ -1272,7 +1309,8 @@ function evaluateChordVoicingJS(assignment, capo, isBass) {
     };
   }
 
-  let minF = 999, maxF = -999;
+  let minF = 999;
+  let maxF = -999;
   for (const x of frettedItems) {
     if (x.fret < minF) minF = x.fret;
     if (x.fret > maxF) maxF = x.fret;
@@ -1284,7 +1322,7 @@ function evaluateChordVoicingJS(assignment, capo, isBass) {
     const only = frettedItems[0];
     fingers[only.idx] = only.fret <= capo + 1 ? 1 : Math.min(4, Math.max(1, only.fret - capo));
     techniques[only.idx] = "pluck";
-    const highThickPen = (!isBass && only.string >= 5 && only.fret > 10) ? 0.35 : 0;
+    const highThickPen = !isBass && only.string >= 5 && only.fret > 10 ? 0.35 : 0;
     const posWeight = isBass ? 0.12 : 0.14;
     return {
       assignment,
@@ -1358,9 +1396,11 @@ function evaluateChordVoicingJS(assignment, capo, isBass) {
     if (m === 2) {
       const diff = fSorted[1].fret - fSorted[0].fret;
       fingers[fSorted[0].idx] = 1;
-      fingers[fSorted[1].idx] = diff <= 1 ? 2 : (diff === 2 ? 3 : 4);
+      fingers[fSorted[1].idx] = diff <= 1 ? 2 : diff === 2 ? 3 : 4;
     } else if (m === 3) {
-      const f0 = fSorted[0].fret, f1 = fSorted[1].fret, f2 = fSorted[2].fret;
+      const f0 = fSorted[0].fret;
+      const f1 = fSorted[1].fret;
+      const f2 = fSorted[2].fret;
       if (f2 - f0 <= 2) {
         if (f1 - f0 === 2 && f2 - f0 === 2) {
           fingers[fSorted[0].idx] = 1;
@@ -1373,11 +1413,13 @@ function evaluateChordVoicingJS(assignment, capo, isBass) {
         }
       } else {
         fingers[fSorted[0].idx] = 1;
-        fingers[fSorted[1].idx] = (f1 - f0) <= 1 ? 2 : 3;
+        fingers[fSorted[1].idx] = f1 - f0 <= 1 ? 2 : 3;
         fingers[fSorted[2].idx] = 4;
       }
     } else {
-      fSorted.forEach((x, k) => { fingers[x.idx] = 1 + k; });
+      fSorted.forEach((x, k) => {
+        fingers[x.idx] = 1 + k;
+      });
     }
     const tech = assignment.length >= 3 ? "strum" : "pluck";
     for (const x of frettedItems) techniques[x.idx] = tech;
@@ -1385,7 +1427,7 @@ function evaluateChordVoicingJS(assignment, capo, isBass) {
 
   const allStrs = assignment.map((x) => x.string);
   const strSpan = Math.max(...allStrs) - Math.min(...allStrs);
-  const skipped = Math.max(0, (strSpan + 1) - assignment.length);
+  const skipped = Math.max(0, strSpan + 1 - assignment.length);
   const posWeight = isBass ? 0.13 : 0.15;
   let cost =
     posWeight * (minF - capo) +
@@ -1453,7 +1495,8 @@ function generateStepVoicingsJS(stepNotes, spec, capo, isBass) {
     for (let j = 0; j < opts.length; j++) {
       const { string, fret } = opts[j];
       if (usedStrings.has(string)) continue;
-      let nfMin = minF, nfMax = maxF;
+      let nfMin = minF;
+      let nfMax = maxF;
       if (fret > capo) {
         if (fret < nfMin) nfMin = fret;
         if (fret > nfMax) nfMax = fret;
@@ -1483,7 +1526,6 @@ function assignFretboardFingeringJS(rawNotes, instrument, transpose, capo) {
     .map((n) => ({ ...n, midi: n.midi + transpose }))
     .sort((a, b) => (a.start - b.start) || (a.midi - b.midi) || ((b.velocity || 80) - (a.velocity || 80)));
 
-  // Group into simultaneous onset steps
   const rawSteps = [];
   for (const n of shifted) {
     const last = rawSteps[rawSteps.length - 1];
@@ -1501,7 +1543,7 @@ function assignFretboardFingeringJS(rawNotes, instrument, transpose, capo) {
   }
 
   function pruneGroup(grp) {
-    let work = grp.length > spec.stringsCount
+    const work = grp.length > spec.stringsCount
       ? [...grp].sort((a, b) => (b.velocity || 80) - (a.velocity || 80)).slice(0, spec.stringsCount)
       : [...grp];
     work.sort((a, b) => a.midi - b.midi);
@@ -1543,7 +1585,7 @@ function assignFretboardFingeringJS(rawNotes, instrument, transpose, capo) {
     const prevStep = steps[t - 1];
     const tCur = curStep[0].start;
     const dt = Math.max(0.02, tCur - prevStep[0].start);
-    const shiftWeight = dt < 0.11 ? 2.85 : (dt < 0.24 ? 1.75 : (dt < 0.60 ? 1.15 : (dt < 1.25 ? 0.68 : 0.36)));
+    const shiftWeight = dt < 0.11 ? 2.85 : dt < 0.24 ? 1.75 : dt < 0.60 ? 1.15 : dt < 1.25 ? 0.68 : 0.36;
 
     const curV = stepVoicings[t];
     const prevV = stepVoicings[t - 1];
@@ -1691,7 +1733,6 @@ function getFilteredNotes() {
     if (state.transpose === 0 && cap === 0 && hasNativeFrets) {
       result = state.score.notes;
     } else {
-      // Instant client-side Viterbi Dynamic Programming recalculation (< 2 ms)
       result = assignFretboardFingeringJS(state.score.notes, state.instrument, state.transpose, cap);
     }
 
@@ -1728,7 +1769,6 @@ function rebuildFilteredSteps() {
     state.filteredSteps = [];
     return;
   }
-  // Group simultaneous / near-simultaneous note onsets (within 65ms) into clean musical steps
   const sorted = [...notes].sort((a, b) => a.start - b.start || a.midi - b.midi);
   const steps = [];
   const WINDOW = 0.065;
@@ -1770,17 +1810,17 @@ function detectChordName(midis) {
     return formatNoteName(midis[0], false);
   }
   const templates = [
-    { name: "",      intervals: [0, 4, 7] },
-    { name: "m",     intervals: [0, 3, 7] },
-    { name: "add9",  intervals: [0, 2, 4, 7] },
-    { name: "7",     intervals: [0, 4, 7, 10] },
-    { name: "maj7",  intervals: [0, 4, 7, 11] },
-    { name: "m7",    intervals: [0, 3, 7, 10] },
-    { name: "sus4",  intervals: [0, 5, 7] },
-    { name: "sus2",  intervals: [0, 2, 7] },
-    { name: "dim",   intervals: [0, 3, 6] },
-    { name: "aug",   intervals: [0, 4, 8] },
-    { name: "5",     intervals: [0, 7] },
+    { name: "",     intervals: [0, 4, 7] },
+    { name: "m",    intervals: [0, 3, 7] },
+    { name: "add9", intervals: [0, 2, 4, 7] },
+    { name: "7",    intervals: [0, 4, 7, 10] },
+    { name: "maj7", intervals: [0, 4, 7, 11] },
+    { name: "m7",   intervals: [0, 3, 7, 10] },
+    { name: "sus4", intervals: [0, 5, 7] },
+    { name: "sus2", intervals: [0, 2, 7] },
+    { name: "dim",  intervals: [0, 3, 6] },
+    { name: "aug",  intervals: [0, 4, 8] },
+    { name: "5",    intervals: [0, 7] },
   ];
   const bassPc = ((Math.min(...midis) % 12) + 12) % 12;
   let best = null;
@@ -1811,7 +1851,9 @@ function syncStepIndexToTime(t) {
     state.currentStepIndex = 0;
     return;
   }
-  let lo = 0, hi = steps.length - 1, ans = 0;
+  let lo = 0;
+  let hi = steps.length - 1;
+  let ans = 0;
   while (lo <= hi) {
     const mid = (lo + hi) >> 1;
     if (steps[mid].time <= t + 0.04) {
@@ -1834,7 +1876,7 @@ function updateLastSynthIdx(t) {
   state.lastSynthNoteIdx = idx;
 }
 
-// ---------------- Step-by-Step & Wait Mode Navigation ----------------
+// ---------------- Learning Modes (Play / Step / Wait) ----------------
 function setLearningMode(mode) {
   state.learningMode = mode;
   document.querySelectorAll("#learningModeGroup .mode-btn").forEach((b) => {
@@ -1845,22 +1887,22 @@ function setLearningMode(mode) {
   const autoStepBtn = document.getElementById("btnAutoStep");
 
   if (mode === "play") {
-    waitHint.classList.add("hidden");
-    autoStepBtn.classList.add("hidden");
+    waitHint?.classList.add("hidden");
+    autoStepBtn?.classList.add("hidden");
     stopAutoStep();
     state.waitPressedMidis.clear();
   } else if (mode === "step") {
     stopPlayback();
-    waitHint.classList.add("hidden");
-    autoStepBtn.classList.remove("hidden");
+    waitHint?.classList.add("hidden");
+    autoStepBtn?.classList.remove("hidden");
     state.waitPressedMidis.clear();
     if (state.filteredSteps.length) {
       goToStep(state.currentStepIndex, true);
     }
   } else if (mode === "wait") {
     stopPlayback();
-    waitHint.classList.remove("hidden");
-    autoStepBtn.classList.add("hidden");
+    waitHint?.classList.remove("hidden");
+    autoStepBtn?.classList.add("hidden");
     stopAutoStep();
     state.waitPressedMidis.clear();
     if (state.filteredSteps.length) {
@@ -1882,6 +1924,7 @@ function goToStep(index, playAudio = true) {
   audioEngine.pausedTrackTime = step.time;
 
   updateTimelineUI();
+  updateSongbookAndSectionUI(false);
   updateLiveReadout();
   highlightActiveStepChip();
   updateWaitPills();
@@ -1896,12 +1939,10 @@ function playCurrentStepAudio() {
   if (!step) return;
   const nextStep = state.filteredSteps[state.currentStepIndex + 1];
 
-  // Play crisp instrument synth chord if synthAssist or pure synth source is active
   if (state.synthAssist || state.audioSource === "synth") {
     getActiveSynth().playChord(step.notes, state.speed);
   }
 
-  // Also play synchronized real audio slice of this exact step when not in pure synth mode
   if (state.audioSource !== "synth" && !state.isPlaying) {
     clearStepSnippetTimer();
     const rawDur = nextStep ? Math.min(1.8, Math.max(0.32, nextStep.time - step.time)) : 1.0;
@@ -1916,9 +1957,10 @@ function toggleAutoStep() {
   } else {
     state.autoStepEnabled = true;
     const btn = document.getElementById("btnAutoStep");
-    btn.textContent = "⏱ Авто-шаг: Вкл";
-    btn.classList.add("btn-primary");
-    btn.classList.remove("btn-secondary");
+    if (btn) {
+      btn.textContent = "Авто-шаг: Вкл";
+      btn.classList.add("btn-accent-active");
+    }
     scheduleNextAutoStep();
   }
 }
@@ -1931,9 +1973,8 @@ function stopAutoStep() {
   }
   const btn = document.getElementById("btnAutoStep");
   if (btn) {
-    btn.textContent = "⏱ Авто-шаг: Выкл";
-    btn.classList.remove("btn-primary");
-    btn.classList.add("btn-secondary");
+    btn.textContent = "Авто-шаг: Выкл";
+    btn.classList.remove("btn-accent-active");
   }
 }
 
@@ -1950,7 +1991,6 @@ function scheduleNextAutoStep() {
     if (!state.autoStepEnabled) return;
     let nextIdx = state.currentStepIndex + 1;
     if (state.loopA !== null && state.loopB !== null && next.time > state.loopB) {
-      // Loop back to first step inside [loopA, loopB]
       const loopIdx = state.filteredSteps.findIndex((s) => s.time >= state.loopA - 0.05);
       if (loopIdx >= 0) nextIdx = loopIdx;
     }
@@ -1989,9 +2029,9 @@ function checkWaitStepCompletion(midi) {
       if (nextIdx < state.filteredSteps.length) {
         goToStep(nextIdx, false);
       } else {
-        showToast("Отлично! Все шаги пройдены!", "success");
+        showToast("Все шаги успешно пройдены", "success");
       }
-    }, 190);
+    }, 180);
   }
 }
 
@@ -2000,7 +2040,6 @@ function handleUserKeyPress(midi) {
   state.userPressedMidis.add(midi);
   setTimeout(() => state.userPressedMidis.delete(midi), 340);
 
-  // If playing via external MIDI controller while on Guitar/Bass, also animate matching string on fretboard
   if (state.instrument !== "piano") {
     const spec = getInstrumentSpec();
     const cap = state.instrument === "guitar" ? state.effectiveCapo : 0;
@@ -2051,39 +2090,34 @@ function updateWaitPills() {
     .map((n) => {
       const done = state.waitPressedMidis.has(n.midi);
       const label = isFret && n.string != null
-        ? `${n.string}стр:${n.fret}лад (${formatNoteName(n.midi)})`
+        ? `${n.string}-я: ${n.fret} лад (${formatNoteName(n.midi)})`
         : formatNoteName(n.midi);
       return `<span class="wait-pill ${done ? "done" : ""}">${done ? "✓ " : ""}${label}</span>`;
     })
     .join("");
 }
 
-// ---------------- Pixel-Exact SVG Overlay on images.png ----------------
+// ---------------- Pixel-Exact SVG Overlay on 4K images.png ----------------
 function buildKeyboardOverlaySVG() {
   const svg = document.getElementById("keyboardOverlaySvg");
-  if (!state.layout) return;
+  if (!svg || !state.layout) return;
 
   const NS = "http://www.w3.org/2000/svg";
   svg.innerHTML = "";
 
-  // Layer 1: White key highlights & hit targets (clipped below/around black keys or drawn beneath black key mask!)
   const whiteGroup = document.createElementNS(NS, "g");
   whiteGroup.setAttribute("id", "svgWhiteKeys");
-  // Layer 2: Next-step indicators
   const nextGroup = document.createElementNS(NS, "g");
   nextGroup.setAttribute("id", "svgNextKeys");
-  // Layer 3: Black keys on top so white key colors NEVER wash out black keys of images.png!
   const blackGroup = document.createElementNS(NS, "g");
   blackGroup.setAttribute("id", "svgBlackKeys");
-  // Layer 4: Note labels on active keys
   const labelGroup = document.createElementNS(NS, "g");
   labelGroup.setAttribute("id", "svgKeyLabels");
 
   const whiteKeys = state.layout.keys.filter((k) => !k.is_black);
   const blackKeys = state.layout.keys.filter((k) => k.is_black);
-  const s = state.layout.image_width / 600.0; // Scales cleanly for 4K (4200px -> s=7.0) or any PNG!
+  const s = state.layout.image_width / 600.0;
 
-  // Build mask that subtracts all black key rectangles from white keys so images.png black keys remain 100% razor sharp!
   const defs = document.createElementNS(NS, "defs");
   const mask = document.createElementNS(NS, "mask");
   mask.setAttribute("id", "whiteOnlyMask");
@@ -2135,8 +2169,8 @@ function buildKeyboardOverlaySVG() {
     nextRect.setAttribute("rx", String(1.2 * s));
     nextRect.setAttribute("fill", "none");
     nextRect.setAttribute("stroke", "none");
-    nextRect.setAttribute("stroke-width", String(1.1 * s));
-    nextRect.setAttribute("stroke-dasharray", `${2.2 * s} ${1.4 * s}`);
+    nextRect.setAttribute("stroke-width", String(1.0 * s));
+    nextRect.setAttribute("stroke-dasharray", `${2.0 * s} ${1.4 * s}`);
     nextRect.setAttribute("data-next-midi", String(k.midi));
     nextRect.style.pointerEvents = "none";
     nextGroup.appendChild(nextRect);
@@ -2144,7 +2178,7 @@ function buildKeyboardOverlaySVG() {
     const label = document.createElementNS(NS, "text");
     label.setAttribute("x", String(k.cx));
     label.setAttribute("y", String(k.y + k.h - 5.5 * s));
-    label.setAttribute("font-size", String(4.0 * s));
+    label.setAttribute("font-size", String(3.9 * s));
     label.setAttribute("fill", "transparent");
     label.setAttribute("data-label-midi", String(k.midi));
     label.classList.add("key-label");
@@ -2176,8 +2210,8 @@ function buildKeyboardOverlaySVG() {
     nextRect.setAttribute("rx", String(0.9 * s));
     nextRect.setAttribute("fill", "none");
     nextRect.setAttribute("stroke", "none");
-    nextRect.setAttribute("stroke-width", String(1.0 * s));
-    nextRect.setAttribute("stroke-dasharray", `${2.0 * s} ${1.2 * s}`);
+    nextRect.setAttribute("stroke-width", String(0.95 * s));
+    nextRect.setAttribute("stroke-dasharray", `${1.8 * s} ${1.2 * s}`);
     nextRect.setAttribute("data-next-midi", String(k.midi));
     nextRect.style.pointerEvents = "none";
     nextGroup.appendChild(nextRect);
@@ -2185,7 +2219,7 @@ function buildKeyboardOverlaySVG() {
     const label = document.createElementNS(NS, "text");
     label.setAttribute("x", String(k.cx));
     label.setAttribute("y", String(k.y + k.h - 4.5 * s));
-    label.setAttribute("font-size", String(2.7 * s));
+    label.setAttribute("font-size", String(2.6 * s));
     label.setAttribute("fill", "transparent");
     label.setAttribute("data-label-midi", String(k.midi));
     label.classList.add("key-label");
@@ -2206,6 +2240,7 @@ function applyZoomMode() {
   const svg = document.getElementById("keyboardOverlaySvg");
   const zoomBox = document.getElementById("pianoZoomContainer");
   const viewport = document.getElementById("pianoViewport");
+  if (!wrapper || !svg || !zoomBox || !viewport) return;
 
   const imgW = state.layout.image_width;
   const imgH = state.layout.image_height;
@@ -2230,11 +2265,11 @@ function applyZoomMode() {
     const kMin = state.keyByMidi.get(minMidi);
     const kMax = state.keyByMidi.get(maxMidi);
     if (kMin && kMax) {
-      const spanPx = Math.max(imgW * 0.25, (kMax.x + kMax.w) - kMin.x + imgW * 0.04);
+      const spanPx = Math.max(imgW * 0.25, kMax.x + kMax.w - kMin.x + imgW * 0.04);
       const zoomFactor = Math.min(2.2, Math.max(1.0, imgW / spanPx));
       zoomBox.style.width = `${(zoomFactor * 100).toFixed(1)}%`;
       requestAnimationFrame(() => {
-        const centerFrac = ((kMin.x + kMax.x + kMax.w) / 2) / imgW;
+        const centerFrac = (kMin.x + kMax.x + kMax.w) / 2 / imgW;
         viewport.scrollLeft = Math.max(0, centerFrac * zoomBox.scrollWidth - viewport.clientWidth / 2);
       });
     }
@@ -2244,7 +2279,7 @@ function applyZoomMode() {
   }
 }
 
-// ---------------- Active Notes & Rendering Loop ----------------
+// ---------------- Active Notes & Calm Matte Stage Rendering ----------------
 function getCurrentlyActiveNotes() {
   if (state.learningMode === "step" || state.learningMode === "wait") {
     const st = state.filteredSteps[state.currentStepIndex];
@@ -2260,7 +2295,6 @@ function getCurrentlyActiveNotes() {
       active.push(n);
     }
   }
-  // Physical string monophony: at most 1 note can vibrate on a single guitar/bass string at once
   if (state.instrument !== "piano" && active.length > 1) {
     const latestByStr = new Map();
     for (const n of active) {
@@ -2287,7 +2321,6 @@ function updateKeyboardOverlay(activeNotes, nextNotes) {
 
   const activeMap = new Map();
   activeNotes.forEach((n) => activeMap.set(n.midi, n));
-
   const nextSet = new Set(nextNotes.map((n) => n.midi));
 
   const rects = svg.querySelectorAll("rect[data-midi]");
@@ -2298,13 +2331,13 @@ function updateKeyboardOverlay(activeNotes, nextNotes) {
     const isHit = state.waitPressedMidis.has(midi) || state.userPressedMidis.has(midi);
 
     if (isHit) {
-      r.setAttribute("fill", key.is_black ? "rgba(34, 197, 94, 0.92)" : "rgba(34, 197, 94, 0.65)");
+      r.setAttribute("fill", key.is_black ? "rgba(104, 168, 133, 0.88)" : "rgba(104, 168, 133, 0.58)");
     } else if (note) {
       const isLeft = note.hand === "left";
       if (key.is_black) {
-        r.setAttribute("fill", isLeft ? "rgba(56, 189, 248, 0.92)" : "rgba(245, 158, 11, 0.95)");
+        r.setAttribute("fill", isLeft ? "rgba(107, 147, 184, 0.90)" : "rgba(212, 163, 89, 0.92)");
       } else {
-        r.setAttribute("fill", isLeft ? "rgba(56, 189, 248, 0.62)" : "rgba(245, 158, 11, 0.65)");
+        r.setAttribute("fill", isLeft ? "rgba(107, 147, 184, 0.58)" : "rgba(212, 163, 89, 0.62)");
       }
     } else {
       r.setAttribute("fill", "transparent");
@@ -2315,8 +2348,8 @@ function updateKeyboardOverlay(activeNotes, nextNotes) {
   nextRects.forEach((r) => {
     const midi = Number(r.dataset.nextMidi);
     if (nextSet.has(midi) && !activeMap.has(midi)) {
-      r.setAttribute("stroke", "#a855f7");
-      r.setAttribute("fill", "rgba(168, 85, 247, 0.22)");
+      r.setAttribute("stroke", "rgba(140, 148, 162, 0.65)");
+      r.setAttribute("fill", "rgba(140, 148, 162, 0.14)");
     } else {
       r.setAttribute("stroke", "none");
       r.setAttribute("fill", "none");
@@ -2331,11 +2364,10 @@ function updateKeyboardOverlay(activeNotes, nextNotes) {
     const isHit = state.waitPressedMidis.has(midi) || state.userPressedMidis.has(midi);
     if (note || isHit) {
       lbl.textContent = formatNoteName(midi, false);
-      lbl.setAttribute("fill", key.is_black ? "#0f172a" : "#0f172a");
+      lbl.setAttribute("fill", "#111315");
     } else if (midi % 12 === 0 && !key.is_black) {
-      // Subtle C-octave landmarks on images.png
       lbl.textContent = formatNoteName(midi, true);
-      lbl.setAttribute("fill", "rgba(100, 116, 139, 0.65)");
+      lbl.setAttribute("fill", "rgba(110, 118, 130, 0.6)");
     } else {
       lbl.textContent = "";
       lbl.setAttribute("fill", "transparent");
@@ -2366,32 +2398,30 @@ function drawFallingPianoRoll() {
   const imgW = state.layout.image_width;
   const scaleX = cw / imgW;
 
-  // Draw subtle octave guide lines aligned pixel-for-pixel with images.png C-keys!
+  // Subtle C-octave guide lines aligned with images.png
   state.layout.keys.forEach((k) => {
     if (!k.is_black && k.pitch_class === 0) {
       const gx = k.x * scaleX;
-      ctx.strokeStyle = "rgba(148, 163, 184, 0.12)";
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.07)";
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(gx, 0);
       ctx.lineTo(gx, ch);
       ctx.stroke();
 
-      ctx.fillStyle = "rgba(148, 163, 184, 0.35)";
-      ctx.font = "600 10px JetBrains Mono, monospace";
-      ctx.fillText(formatNoteName(k.midi, true), gx + 3, 14);
+      ctx.fillStyle = "rgba(139, 146, 158, 0.45)";
+      ctx.font = "500 10px JetBrains Mono, monospace";
+      ctx.fillText(formatNoteName(k.midi, true), gx + 3, 13);
     }
   });
 
-  // Lookahead window in seconds (scales gently so slow speeds remain crystal clear)
   const lookAheadSec = 3.2;
   const pxPerSec = ch / lookAheadSec;
   const t = state.currentTime;
 
-  // Draw beat/second horizontal grid
-  const beatStep = state.score && state.score.bpm ? (60 / state.score.bpm) : 0.5;
+  const beatStep = state.score && state.score.bpm ? 60 / state.score.bpm : 0.5;
   const firstBeat = Math.ceil(t / beatStep) * beatStep;
-  ctx.strokeStyle = "rgba(148, 163, 184, 0.06)";
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.04)";
   ctx.lineWidth = 1;
   for (let bt = firstBeat; bt < t + lookAheadSec; bt += beatStep) {
     const y = ch - (bt - t) * pxPerSec;
@@ -2401,7 +2431,7 @@ function drawFallingPianoRoll() {
     ctx.stroke();
   }
 
-  // Draw falling notes aligned exactly with each key of images.png
+  // Calm matte falling notes (zero shadowBlur / zero neon)
   const notes = getFilteredNotes();
   for (let i = 0; i < notes.length; i++) {
     const n = notes[i];
@@ -2420,35 +2450,33 @@ function drawFallingPianoRoll() {
     const isActive = n.start <= t + 0.02 && n.end >= t - 0.015;
     const isLeft = n.hand === "left";
 
-    const baseColor = isLeft
-      ? (key.is_black ? "#0284c7" : "#38bdf8")
-      : (key.is_black ? "#d97706" : "#fbbf24");
-
-    ctx.save();
-    if (isActive) {
-      ctx.shadowColor = isLeft ? "rgba(56, 189, 248, 0.9)" : "rgba(251, 191, 36, 0.95)";
-      ctx.shadowBlur = 14;
+    let baseColor;
+    if (isLeft) {
+      baseColor = isActive
+        ? (key.is_black ? "#6d98bf" : "#80a7ca")
+        : (key.is_black ? "#4f7292" : "#6186a8");
+    } else {
+      baseColor = isActive
+        ? (key.is_black ? "#CFA058" : "#dfb26b")
+        : (key.is_black ? "#a87e3e" : "#c49650");
     }
+
     ctx.fillStyle = baseColor;
-    roundRect(ctx, x, yTop, w, h, Math.min(4, w / 2));
+    roundRect(ctx, x, yTop, w, h, Math.min(3.5, w / 2));
     ctx.fill();
 
-    // Subtle bright border on active falling note
     if (isActive) {
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+      ctx.lineWidth = 1;
       ctx.stroke();
     }
 
-    // Note label inside bar if wide & tall enough
     if (w >= 14 && h >= 16) {
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = "#090d16";
-      ctx.font = `700 ${Math.min(10, Math.floor(w * 0.55))}px JetBrains Mono, monospace`;
+      ctx.fillStyle = "#121417";
+      ctx.font = `600 ${Math.min(10, Math.floor(w * 0.54))}px JetBrains Mono, monospace`;
       ctx.textAlign = "center";
       ctx.fillText(formatNoteName(n.midi, false), x + w / 2, Math.min(yBottom - 3, ch - 3));
     }
-    ctx.restore();
   }
 
   ctx.restore();
@@ -2469,7 +2497,6 @@ function roundRect(ctx, x, y, w, h, r) {
 // ============================================================================
 function getOrderedTuning(inst = state.instrument) {
   const spec = getInstrumentSpec(inst);
-  // "tab": string 1 (thinnest) at top; "topview": thickest string (6 or 4) at top
   return state.stringOrder === "topview"
     ? [...spec.tuning].sort((a, b) => b.string - a.string)
     : [...spec.tuning].sort((a, b) => a.string - b.string);
@@ -2488,18 +2515,17 @@ function formatFretMarkerText(note, mode = state.fretLabelMode) {
 function computeFretGeometry(inst = state.instrument) {
   const spec = getInstrumentSpec(inst);
   const ordered = getOrderedTuning(inst);
-  const maxFret = spec.maxFret; // 22 for guitar, 20 for bass
+  const maxFret = spec.maxFret;
 
   const vbW = 1520;
-  const vbH = inst === "bass" ? 236 : 276;
+  const vbH = inst === "bass" ? 228 : 268;
   const nutLeft = 96;
   const nutRight = 108;
   const boardRight = 1492;
-  const boardTop = 32;
-  const boardBottom = vbH - 26;
+  const boardTop = 30;
+  const boardBottom = vbH - 24;
   const boardH = boardBottom - boardTop;
 
-  // Musical tempered scale spacing (62% luthiery 2^(-f/12) + 38% uniform readability floor)
   const rawWidths = [];
   let sumRaw = 0;
   for (let f = 1; f <= maxFret; f++) {
@@ -2510,14 +2536,14 @@ function computeFretGeometry(inst = state.instrument) {
   }
 
   const usableW = boardRight - nutRight;
-  const fretX = [nutRight]; // fretX[0] = nut right edge; fretX[f] = wire x of fret f
+  const fretX = [nutRight];
   let acc = nutRight;
   for (let f = 1; f <= maxFret; f++) {
     acc += (rawWidths[f - 1] / sumRaw) * usableW;
     fretX.push(acc);
   }
 
-  const padY = inst === "bass" ? 26 : 21;
+  const padY = inst === "bass" ? 24 : 20;
   const stringY = new Map();
   const nStr = ordered.length;
   ordered.forEach((st, idx) => {
@@ -2566,98 +2592,48 @@ function buildFretboardSVG(force = false) {
     return el;
   };
 
-  // ---- Gradients & Studio Wood/Metal Definitions ----
   const defs = mk("defs");
-
   const woodGrad = mk("linearGradient", { id: "fbWoodGrad", x1: "0", y1: "0", x2: "0", y2: "1" });
   if (g.inst === "bass") {
-    // Rich dark Macassar Ebony bass fingerboard
-    woodGrad.appendChild(mk("stop", { offset: "0%", "stop-color": "#262026" }));
-    woodGrad.appendChild(mk("stop", { offset: "45%", "stop-color": "#18141a" }));
-    woodGrad.appendChild(mk("stop", { offset: "100%", "stop-color": "#231d23" }));
+    woodGrad.appendChild(mk("stop", { offset: "0%", "stop-color": "#201e22" }));
+    woodGrad.appendChild(mk("stop", { offset: "50%", "stop-color": "#19171b" }));
+    woodGrad.appendChild(mk("stop", { offset: "100%", "stop-color": "#1f1d21" }));
   } else {
-    // Warm Indian Rosewood guitar fingerboard
-    woodGrad.appendChild(mk("stop", { offset: "0%", "stop-color": "#3b2316" }));
-    woodGrad.appendChild(mk("stop", { offset: "50%", "stop-color": "#28160d" }));
-    woodGrad.appendChild(mk("stop", { offset: "100%", "stop-color": "#351e13" }));
+    woodGrad.appendChild(mk("stop", { offset: "0%", "stop-color": "#2a2019" }));
+    woodGrad.appendChild(mk("stop", { offset: "50%", "stop-color": "#211913" }));
+    woodGrad.appendChild(mk("stop", { offset: "100%", "stop-color": "#271d16" }));
   }
   defs.appendChild(woodGrad);
-
-  const fretWireGrad = mk("linearGradient", { id: "fbFretWire", x1: "0", y1: "0", x2: "1", y2: "0" });
-  fretWireGrad.appendChild(mk("stop", { offset: "0%", "stop-color": "#64748b" }));
-  fretWireGrad.appendChild(mk("stop", { offset: "45%", "stop-color": "#f8fafc" }));
-  fretWireGrad.appendChild(mk("stop", { offset: "100%", "stop-color": "#334155" }));
-  defs.appendChild(fretWireGrad);
-
-  const pearlGrad = mk("radialGradient", { id: "fbPearlInlay", cx: "38%", cy: "35%", r: "65%" });
-  pearlGrad.appendChild(mk("stop", { offset: "0%", "stop-color": "#f8fafc", "stop-opacity": "0.92" }));
-  pearlGrad.appendChild(mk("stop", { offset: "55%", "stop-color": "#cbd5e1", "stop-opacity": "0.78" }));
-  pearlGrad.appendChild(mk("stop", { offset: "100%", "stop-color": "#94a3b8", "stop-opacity": "0.55" }));
-  defs.appendChild(pearlGrad);
-
-  const nutGrad = mk("linearGradient", { id: "fbBoneNut", x1: "0", y1: "0", x2: "1", y2: "0" });
-  nutGrad.appendChild(mk("stop", { offset: "0%", "stop-color": "#d6d3d1" }));
-  nutGrad.appendChild(mk("stop", { offset: "50%", "stop-color": "#fafaf9" }));
-  nutGrad.appendChild(mk("stop", { offset: "100%", "stop-color": "#a8a29e" }));
-  defs.appendChild(nutGrad);
-
   svg.appendChild(defs);
 
-  // ---- Headstock / Nut Left Margin Backing ----
+  // Left nut/tuning margin box
   svg.appendChild(
     mk("rect", {
       x: 4,
-      y: g.boardTop - 2,
-      width: g.nutLeft - 4,
-      height: g.boardH + 4,
-      rx: 8,
-      fill: "#0f1623",
-      stroke: "rgba(148, 163, 184, 0.22)",
+      y: g.boardTop,
+      width: g.nutLeft - 6,
+      height: g.boardH,
+      rx: 6,
+      fill: "#181a1f",
+      stroke: "rgba(255, 255, 255, 0.08)",
       "stroke-width": 1,
     })
   );
 
-  // ---- Fingerboard Wood Body + Cream Binding ----
-  svg.appendChild(
-    mk("rect", {
-      x: g.nutLeft,
-      y: g.boardTop - 3,
-      width: g.boardRight - g.nutLeft + 10,
-      height: g.boardH + 6,
-      rx: 5,
-      fill: "#b48a64",
-      opacity: "0.55",
-    })
-  );
+  // Matte fingerboard body
   svg.appendChild(
     mk("rect", {
       x: g.nutRight,
       y: g.boardTop,
       width: g.boardRight - g.nutRight + 8,
       height: g.boardH,
-      rx: 3,
+      rx: 4,
       fill: "url(#fbWoodGrad)",
+      stroke: "rgba(255, 255, 255, 0.1)",
+      "stroke-width": 1,
     })
   );
 
-  // Subtle woodgrain pores across the fingerboard
-  const grainGroup = mk("g", { opacity: "0.14" });
-  for (let i = 0; i < 16; i++) {
-    const gy = g.boardTop + 6 + ((g.boardH - 12) * i) / 15;
-    grainGroup.appendChild(
-      mk("line", {
-        x1: g.nutRight,
-        y1: gy,
-        x2: g.boardRight,
-        y2: gy + (i % 2 === 0 ? 1.5 : -1.5),
-        stroke: i % 3 === 0 ? "#090504" : "#6b442a",
-        "stroke-width": i % 2 === 0 ? 1.3 : 0.8,
-      })
-    );
-  }
-  svg.appendChild(grainGroup);
-
-  // Dimmed behind-capo overlay when virtual capo > 0
   if (cap > 0 && cap <= g.maxFret) {
     svg.appendChild(
       mk("rect", {
@@ -2665,27 +2641,24 @@ function buildFretboardSVG(force = false) {
         y: g.boardTop,
         width: g.fretX[cap] - g.nutRight,
         height: g.boardH,
-        fill: "rgba(7, 10, 18, 0.52)",
+        fill: "rgba(12, 13, 16, 0.55)",
       })
     );
   }
 
-  // ---- Active Hand Position Zone Layer (updated dynamically at 60fps) ----
-  const handZoneGroup = mk("g", { id: "svgHandPositionZone" });
-  svg.appendChild(handZoneGroup);
+  svg.appendChild(mk("g", { id: "svgHandPositionZone" }));
 
-  // ---- Mother-of-Pearl Fret Inlays & Edge Fret Numbers ----
+  // Subtle matte fret inlays & top fret numbers
   const singleInlays = new Set([3, 5, 7, 9, 15, 17, 19, 21]);
   const midY = (g.boardTop + g.boardBottom) / 2;
-  const inlayR = g.inst === "bass" ? 7.2 : 6.8;
+  const inlayR = 6.0;
 
-  // Fret 0 label
   const lbl0 = mk("text", {
     x: g.openCenterX,
-    y: g.boardTop - 10,
-    fill: "#94a3b8",
-    "font-size": 11,
-    "font-weight": 700,
+    y: g.boardTop - 9,
+    fill: "#6e7582",
+    "font-size": 10.5,
+    "font-weight": 500,
     "font-family": "JetBrains Mono, monospace",
     "text-anchor": "middle",
   });
@@ -2697,182 +2670,111 @@ function buildFretboardSVG(force = false) {
     const isMark = singleInlays.has(f) || f === 12;
 
     if (singleInlays.has(f)) {
-      svg.appendChild(mk("circle", { cx, cy: midY, r: inlayR, fill: "url(#fbPearlInlay)" }));
+      svg.appendChild(mk("circle", { cx, cy: midY, r: inlayR, fill: "rgba(236, 238, 242, 0.22)" }));
     } else if (f === 12) {
       const spread = g.boardH * 0.25;
-      svg.appendChild(mk("circle", { cx, cy: midY - spread, r: inlayR, fill: "url(#fbPearlInlay)" }));
-      svg.appendChild(mk("circle", { cx, cy: midY + spread, r: inlayR, fill: "url(#fbPearlInlay)" }));
+      svg.appendChild(mk("circle", { cx, cy: midY - spread, r: inlayR, fill: "rgba(236, 238, 242, 0.24)" }));
+      svg.appendChild(mk("circle", { cx, cy: midY + spread, r: inlayR, fill: "rgba(236, 238, 242, 0.24)" }));
     }
 
-    // Top & bottom fret numbers
     const numTop = mk("text", {
       x: cx,
-      y: g.boardTop - 10,
-      fill: isMark ? "#fcd34d" : "#64748b",
-      "font-size": isMark ? 11.5 : 10.5,
-      "font-weight": isMark ? 700 : 600,
+      y: g.boardTop - 9,
+      fill: isMark ? "#c5c9d2" : "#656c78",
+      "font-size": isMark ? 11 : 10,
+      "font-weight": isMark ? 600 : 500,
       "font-family": "JetBrains Mono, monospace",
       "text-anchor": "middle",
     });
     numTop.textContent = String(f);
     svg.appendChild(numTop);
-
-    if (isMark) {
-      const romBot = mk("text", {
-        x: cx,
-        y: g.boardBottom + 18,
-        fill: "rgba(252, 211, 77, 0.72)",
-        "font-size": 10,
-        "font-weight": 700,
-        "font-family": "JetBrains Mono, monospace",
-        "text-anchor": "middle",
-      });
-      romBot.textContent = ROMAN_FRETS[f] || String(f);
-      svg.appendChild(romBot);
-    }
   }
 
-  // ---- Bone Nut (Fret 0) & 3D Nickel-Silver Fret Wires ----
+  // Bone nut & matte fret wires
   svg.appendChild(
     mk("rect", {
       x: g.nutLeft,
-      y: g.boardTop - 1,
+      y: g.boardTop,
       width: g.nutRight - g.nutLeft,
-      height: g.boardH + 2,
-      rx: 2,
-      fill: "url(#fbBoneNut)",
+      height: g.boardH,
+      rx: 1.5,
+      fill: "#c8c4bc",
     })
   );
 
   for (let f = 1; f <= g.maxFret; f++) {
     const wx = g.fretX[f];
-    // Subtle dark shadow immediately right of fret wire
     svg.appendChild(
       mk("line", {
-        x1: wx + 1.8,
+        x1: wx,
         y1: g.boardTop,
-        x2: wx + 1.8,
+        x2: wx,
         y2: g.boardBottom,
-        stroke: "rgba(0, 0, 0, 0.55)",
-        "stroke-width": 1.6,
-      })
-    );
-    svg.appendChild(
-      mk("rect", {
-        x: wx - 1.5,
-        y: g.boardTop,
-        width: 3.0,
-        height: g.boardH,
-        rx: 1.2,
-        fill: "url(#fbFretWire)",
+        stroke: "rgba(210, 214, 222, 0.42)",
+        "stroke-width": 2.2,
       })
     );
   }
 
-  // ---- String Tuning Labels + Multi-Gauge Vibrating Strings ----
-  const stringsShadowGroup = mk("g", { id: "svgStringShadows" });
   const stringsGroup = mk("g", { id: "svgStringsLayer" });
-
   g.ordered.forEach((st) => {
     const y = g.stringY.get(st.string);
     const noteLbl = formatNoteName(st.midi + cap, true);
 
-    // Left string badge: "1 e" / "6 E" + tuned pitch
     const sText = mk("text", {
       x: 28,
       y: y + 4,
-      fill: "#e2e8f0",
-      "font-size": 12,
-      "font-weight": 700,
+      fill: "#c5c9d2",
+      "font-size": 11.5,
+      "font-weight": 500,
       "font-family": "JetBrains Mono, monospace",
       "text-anchor": "middle",
     });
     sText.textContent = `${st.string}·${noteLbl}`;
     svg.appendChild(sText);
 
-    // Drop shadow beneath string on fingerboard wood
-    stringsShadowGroup.appendChild(
-      mk("path", {
-        id: `fbStringShadow-${st.string}`,
-        d: `M ${g.nutLeft} ${y + 2.6} L ${g.boardRight + 8} ${y + 2.6}`,
-        stroke: "rgba(0, 0, 0, 0.58)",
-        "stroke-width": st.gauge + 0.6,
-        fill: "none",
-      })
-    );
-
-    // Main metallic string path
     const baseColor = st.wound
-      ? (g.inst === "bass" ? "#cbd5e1" : "#e2c799")
-      : "#f1f5f9";
+      ? (g.inst === "bass" ? "#a9b0bc" : "#c7b293")
+      : "#d8dce3";
     stringsGroup.appendChild(
       mk("path", {
         id: `fbStringPath-${st.string}`,
         d: `M ${g.nutLeft} ${y} L ${g.boardRight + 8} ${y}`,
         stroke: baseColor,
-        "stroke-width": st.gauge,
+        "stroke-width": st.gauge * 0.9,
         "stroke-linecap": "round",
         fill: "none",
       })
     );
-
-    // Subtle specular highlight / wound texture line
-    stringsGroup.appendChild(
-      mk("path", {
-        id: `fbStringSheen-${st.string}`,
-        d: `M ${g.nutLeft} ${y - 0.45} L ${g.boardRight + 8} ${y - 0.45}`,
-        stroke: st.wound ? "rgba(15, 23, 42, 0.42)" : "rgba(255, 255, 255, 0.65)",
-        "stroke-width": Math.max(0.7, st.gauge * 0.42),
-        ...(st.wound ? { "stroke-dasharray": "1.6 1.6" } : {}),
-        fill: "none",
-        "pointer-events": "none",
-      })
-    );
   });
-
-  svg.appendChild(stringsShadowGroup);
   svg.appendChild(stringsGroup);
 
-  // ---- Visual Capo Clamp Bar (if effectiveCapo > 0 on Guitar) ----
+  // Matte Capo Bar
   if (cap > 0 && cap <= g.maxFret) {
     const cx = (g.fretX[cap - 1] + g.fretX[cap]) / 2 + (g.fretX[cap] - g.fretX[cap - 1]) * 0.14;
     const capoGrp = mk("g", { id: "svgCapoClamp" });
     capoGrp.appendChild(
       mk("rect", {
-        x: cx - 6,
-        y: g.boardTop - 7,
-        width: 12,
-        height: g.boardH + 14,
-        rx: 5,
-        fill: "#1e293b",
-        stroke: "#f59e0b",
-        "stroke-width": 1.8,
-      })
-    );
-    capoGrp.appendChild(
-      mk("rect", {
-        x: cx - 2.5,
-        y: g.boardTop - 4,
-        width: 5,
-        height: g.boardH + 8,
-        rx: 2,
-        fill: "#fbbf24",
-        opacity: "0.75",
+        x: cx - 5,
+        y: g.boardTop - 5,
+        width: 10,
+        height: g.boardH + 10,
+        rx: 4,
+        fill: "#262a33",
+        stroke: "#d4a359",
+        "stroke-width": 1.5,
       })
     );
     svg.appendChild(capoGrp);
   }
 
-  // ---- Dynamic Note & Chord Overlay Layers ----
   svg.appendChild(mk("g", { id: "svgNextFretMarkers" }));
   svg.appendChild(mk("g", { id: "svgBarreOverlay" }));
   svg.appendChild(mk("g", { id: "svgNutMarkers" }));
   svg.appendChild(mk("g", { id: "svgActiveFretMarkers" }));
 
-  // ---- Interactive Click / Pluck Hit Cells (all strings × frets 0..maxFret) ----
   const hitGroup = mk("g", { id: "svgFretHitCells" });
   const rowHalfH = (g.boardH / Math.max(1, g.ordered.length)) * 0.48;
-
   g.ordered.forEach((st) => {
     const y = g.stringY.get(st.string);
     for (let f = 0; f <= g.maxFret; f++) {
@@ -2948,25 +2850,21 @@ function updateFretboardOverlay(activeNotes, nextNotes, nowMs) {
     return el;
   };
 
-  // Clean expired user plucks (> 520 ms)
   for (const [sNum, info] of state.userPluckedStrings.entries()) {
-    if (nowMs - info.timeMs > 520) {
+    if (nowMs - info.timeMs > 500) {
       state.userPluckedStrings.delete(sNum);
     }
   }
 
-  // Map active notes by string
   const activeByString = new Map();
   activeNotes.forEach((n) => {
     if (n.string != null) activeByString.set(n.string, n);
   });
 
-  // 1. Update Physical Standing-Wave String Vibration
+  // 1. Subtle physical string vibration
   g.ordered.forEach((st) => {
     const y = g.stringY.get(st.string);
     const pathEl = document.getElementById(`fbStringPath-${st.string}`);
-    const sheenEl = document.getElementById(`fbStringSheen-${st.string}`);
-    const shadowEl = document.getElementById(`fbStringShadow-${st.string}`);
     if (!pathEl) return;
 
     const note = activeByString.get(st.string);
@@ -2974,56 +2872,40 @@ function updateFretboardOverlay(activeNotes, nextNotes, nowMs) {
 
     let vibAmp = 0;
     let anchorFret = cap;
-    let glowColor = null;
+    let activeStroke = null;
 
     if (userPluck) {
-      const age = (nowMs - userPluck.timeMs) / 520;
-      vibAmp = (1 - age) * (g.inst === "bass" ? 3.8 : 3.0);
+      const age = (nowMs - userPluck.timeMs) / 500;
+      vibAmp = (1 - age) * 2.4;
       anchorFret = userPluck.fret;
-      glowColor = "#22c55e";
+      activeStroke = "#68a885";
     } else if (note) {
       anchorFret = note.fret;
       if (state.isPlaying || state.autoStepEnabled) {
         const elapsed = Math.max(0, state.currentTime - note.start);
-        const decay = Math.exp(-elapsed * 2.4);
-        vibAmp = Math.max(0.75, decay * (g.inst === "bass" ? 3.6 : 2.8));
+        vibAmp = Math.max(0.5, Math.exp(-elapsed * 2.4) * 2.2);
       } else {
-        vibAmp = 0.9;
+        vibAmp = 0.6;
       }
       const fc = FINGER_COLORS[note.finger] || FINGER_COLORS[1];
-      glowColor = fc.fill;
+      activeStroke = fc.fill;
     }
 
     const xEnd = g.boardRight + 8;
     if (vibAmp > 0.15) {
       const xAnchor = anchorFret <= 0 ? g.nutRight : g.fretX[Math.min(g.maxFret, anchorFret)];
-      const osc = Math.sin(nowMs * 0.062 + st.string * 1.9) * vibAmp;
+      const osc = Math.sin(nowMs * 0.055 + st.string * 1.9) * vibAmp;
       const midX = (xAnchor + xEnd) / 2;
-      const dMain = `M ${g.nutLeft} ${y} L ${xAnchor} ${y} Q ${midX} ${(y + osc * 1.75).toFixed(2)} ${xEnd} ${y}`;
-      pathEl.setAttribute("d", dMain);
-      pathEl.setAttribute("stroke", glowColor || "#f8fafc");
-      if (sheenEl) {
-        sheenEl.setAttribute(
-          "d",
-          `M ${g.nutLeft} ${y - 0.45} L ${xAnchor} ${y - 0.45} Q ${midX} ${(y - 0.45 + osc * 1.75).toFixed(2)} ${xEnd} ${y - 0.45}`
-        );
-      }
-      if (shadowEl) {
-        shadowEl.setAttribute(
-          "d",
-          `M ${g.nutLeft} ${y + 2.6} L ${xAnchor} ${y + 2.6} Q ${midX} ${(y + 2.6 + osc * 1.2).toFixed(2)} ${xEnd} ${y + 2.6}`
-        );
-      }
+      pathEl.setAttribute("d", `M ${g.nutLeft} ${y} L ${xAnchor} ${y} Q ${midX} ${(y + osc * 1.6).toFixed(2)} ${xEnd} ${y}`);
+      pathEl.setAttribute("stroke", activeStroke || "#eceef2");
     } else {
-      const baseColor = st.wound ? (g.inst === "bass" ? "#cbd5e1" : "#e2c799") : "#f1f5f9";
+      const baseColor = st.wound ? (g.inst === "bass" ? "#a9b0bc" : "#c7b293") : "#d8dce3";
       pathEl.setAttribute("d", `M ${g.nutLeft} ${y} L ${xEnd} ${y}`);
       pathEl.setAttribute("stroke", baseColor);
-      if (sheenEl) sheenEl.setAttribute("d", `M ${g.nutLeft} ${y - 0.45} L ${xEnd} ${y - 0.45}`);
-      if (shadowEl) shadowEl.setAttribute("d", `M ${g.nutLeft} ${y + 2.6} L ${xEnd} ${y + 2.6}`);
     }
   });
 
-  // 2. Highlight Active Left-Hand Position Zone (e.g. II–V лад)
+  // 2. Subtle matte hand position box
   const zoneGroup = document.getElementById("svgHandPositionZone");
   if (zoneGroup) {
     zoneGroup.innerHTML = "";
@@ -3039,17 +2921,17 @@ function updateFretboardOverlay(activeNotes, nextNotes, nowMs) {
           y: g.boardTop + 1,
           width: Math.max(10, zx1 - zx0),
           height: g.boardH - 2,
-          fill: "rgba(56, 189, 248, 0.08)",
-          stroke: "rgba(56, 189, 248, 0.32)",
-          "stroke-width": 1.2,
+          fill: "rgba(255, 255, 255, 0.035)",
+          stroke: "rgba(255, 255, 255, 0.16)",
+          "stroke-width": 1,
           "stroke-dasharray": "4 3",
-          rx: 4,
+          rx: 3,
         })
       );
     }
   }
 
-  // 3. Next-Step Ghost Preview Markers
+  // 3. Calm next-step preview markers
   const nextGroup = document.getElementById("svgNextFretMarkers");
   if (nextGroup) {
     nextGroup.innerHTML = "";
@@ -3065,19 +2947,19 @@ function updateFretboardOverlay(activeNotes, nextNotes, nowMs) {
         mk("circle", {
           cx,
           cy,
-          r: 12.5,
-          fill: "rgba(168, 85, 247, 0.20)",
-          stroke: "#c084fc",
-          "stroke-width": 1.8,
-          "stroke-dasharray": "3.2 2.2",
+          r: 12,
+          fill: "rgba(236, 238, 242, 0.08)",
+          stroke: "rgba(236, 238, 242, 0.45)",
+          "stroke-width": 1.4,
+          "stroke-dasharray": "3 2",
         })
       );
       const txt = mk("text", {
         x: cx,
-        y: cy + 3.8,
-        fill: "#e9d5ff",
-        "font-size": 10.5,
-        "font-weight": 700,
+        y: cy + 3.6,
+        fill: "#c5c9d2",
+        "font-size": 10,
+        "font-weight": 600,
         "font-family": "JetBrains Mono, monospace",
         "text-anchor": "middle",
       });
@@ -3086,7 +2968,7 @@ function updateFretboardOverlay(activeNotes, nextNotes, nowMs) {
     });
   }
 
-  // 4. Visual Barre Pill across Barred Strings
+  // 4. Matte Barre Bar
   const barreGroup = document.getElementById("svgBarreOverlay");
   if (barreGroup) {
     barreGroup.innerHTML = "";
@@ -3100,21 +2982,21 @@ function updateFretboardOverlay(activeNotes, nextNotes, nowMs) {
         const yMax = Math.max(...ys);
         barreGroup.appendChild(
           mk("rect", {
-            x: bx - 10,
-            y: yMin - 13,
-            width: 20,
-            height: yMax - yMin + 26,
-            rx: 10,
-            fill: "rgba(56, 189, 248, 0.34)",
-            stroke: "#7dd3fc",
-            "stroke-width": 2,
+            x: bx - 9.5,
+            y: yMin - 12.5,
+            width: 19,
+            height: yMax - yMin + 25,
+            rx: 9.5,
+            fill: "rgba(107, 147, 184, 0.34)",
+            stroke: "#6b93b8",
+            "stroke-width": 1.6,
           })
         );
       }
     }
   }
 
-  // 5. Nut Open (0) & Muted (✕) String Indicators
+  // 5. Nut Open (0) & Muted (x) Markers
   const nutGroup = document.getElementById("svgNutMarkers");
   if (nutGroup) {
     nutGroup.innerHTML = "";
@@ -3123,49 +3005,46 @@ function updateFretboardOverlay(activeNotes, nextNotes, nowMs) {
       const cy = g.stringY.get(st.string);
       const n = activeByString.get(st.string);
       if (n && n.fret === cap) {
-        // Explicit glowing Open-String indicator at nut/capo
         const ox = getFretMarkerX(g, cap, cap);
         const isHit = state.waitPressedMidis.has(n.midi) || state.userPressedMidis.has(n.midi);
         nutGroup.appendChild(
           mk("circle", {
             cx: ox,
             cy,
-            r: 12.5,
-            fill: isHit ? "#22c55e" : "rgba(20, 184, 166, 0.25)",
-            stroke: isHit ? "#dcfce7" : "#2dd4bf",
-            "stroke-width": 2.4,
+            r: 12,
+            fill: isHit ? "#68a885" : "rgba(104, 168, 133, 0.24)",
+            stroke: "#68a885",
+            "stroke-width": 1.8,
           })
         );
         const tEl = mk("text", {
           x: ox,
-          y: cy + 4,
-          fill: isHit ? "#052e16" : "#99f6e4",
-          "font-size": 11,
-          "font-weight": 800,
+          y: cy + 3.8,
+          fill: isHit ? "#101813" : "#cce8d7",
+          "font-size": 10.5,
+          "font-weight": 700,
           "font-family": "JetBrains Mono, monospace",
           "text-anchor": "middle",
         });
         tEl.textContent = state.fretLabelMode === "notes" ? formatNoteName(n.midi, false) : "0";
         nutGroup.appendChild(tEl);
       } else if (showMuted && !n) {
-        // Muted string ✕ symbol during multi-string chords
-        const mx = g.openCenterX;
         const xTxt = mk("text", {
-          x: mx,
-          y: cy + 4.5,
-          fill: "rgba(248, 113, 113, 0.82)",
-          "font-size": 13,
-          "font-weight": 800,
+          x: g.openCenterX,
+          y: cy + 4,
+          fill: "rgba(194, 131, 120, 0.72)",
+          "font-size": 12,
+          "font-weight": 600,
           "font-family": "Inter, sans-serif",
           "text-anchor": "middle",
         });
-        xTxt.textContent = "✕";
+        xTxt.textContent = "×";
         nutGroup.appendChild(xTxt);
       }
     });
   }
 
-  // 6. Active Fretted Note Markers + User-Clicked Pluck Feedback
+  // 6. Active Matte Fret Dots
   const activeGroup = document.getElementById("svgActiveFretMarkers");
   if (activeGroup) {
     activeGroup.innerHTML = "";
@@ -3179,32 +3058,22 @@ function updateFretboardOverlay(activeNotes, nextNotes, nowMs) {
       const isHit = state.waitPressedMidis.has(n.midi) || state.userPressedMidis.has(n.midi);
       const fc = FINGER_COLORS[n.finger] || FINGER_COLORS[1];
 
-      // Outer halo
       activeGroup.appendChild(
         mk("circle", {
           cx,
           cy,
-          r: 16.5,
-          fill: isHit ? "rgba(34, 197, 94, 0.28)" : fc.glow.replace("0.85", "0.24").replace("0.88", "0.24"),
-        })
-      );
-      // Main dot
-      activeGroup.appendChild(
-        mk("circle", {
-          cx,
-          cy,
-          r: 13.2,
-          fill: isHit ? "#22c55e" : fc.fill,
-          stroke: "#ffffff",
-          "stroke-width": 1.8,
+          r: 12.8,
+          fill: isHit ? "#68a885" : fc.fill,
+          stroke: "rgba(255, 255, 255, 0.72)",
+          "stroke-width": 1.3,
         })
       );
       const lbl = mk("text", {
         x: cx,
-        y: cy + 4.2,
-        fill: isHit ? "#052e16" : fc.text,
-        "font-size": 11.5,
-        "font-weight": 800,
+        y: cy + 4.0,
+        fill: isHit ? "#101813" : fc.text,
+        "font-size": 11,
+        "font-weight": 700,
         "font-family": "JetBrains Mono, monospace",
         "text-anchor": "middle",
       });
@@ -3212,7 +3081,6 @@ function updateFretboardOverlay(activeNotes, nextNotes, nowMs) {
       activeGroup.appendChild(lbl);
     });
 
-    // Draw interactive feedback marker if user clicked an arbitrary fret not in activeNotes
     for (const [sNum, info] of state.userPluckedStrings.entries()) {
       const alreadyDrawn = activeNotes.some((n) => n.string === sNum && n.fret === info.fret);
       if (alreadyDrawn) continue;
@@ -3223,18 +3091,18 @@ function updateFretboardOverlay(activeNotes, nextNotes, nowMs) {
         mk("circle", {
           cx,
           cy,
-          r: 13,
-          fill: "#22c55e",
-          stroke: "#dcfce7",
-          "stroke-width": 2,
+          r: 12.5,
+          fill: "#68a885",
+          stroke: "rgba(255, 255, 255, 0.75)",
+          "stroke-width": 1.4,
         })
       );
       const lbl = mk("text", {
         x: cx,
-        y: cy + 4.2,
-        fill: "#052e16",
-        "font-size": 11,
-        "font-weight": 800,
+        y: cy + 4.0,
+        fill: "#101813",
+        "font-size": 10.5,
+        "font-weight": 700,
         "font-family": "JetBrains Mono, monospace",
         "text-anchor": "middle",
       });
@@ -3244,7 +3112,7 @@ function updateFretboardOverlay(activeNotes, nextNotes, nowMs) {
   }
 }
 
-// ---------------- 60 FPS Live Horizontal Scrolling Tablature Canvas ----------------
+// ---------------- Calm Matte Live Horizontal Scrolling Tablature ----------------
 function drawScrollingTablature() {
   if (state.instrument === "piano") return;
   const canvas = document.getElementById("tablatureCanvas");
@@ -3269,8 +3137,8 @@ function drawScrollingTablature() {
   const ordered = getOrderedTuning(state.instrument);
   const nStr = ordered.length;
   const hitX = 112;
-  const topPad = 36;
-  const bottomPad = 20;
+  const topPad = 34;
+  const bottomPad = 18;
   const staffH = Math.max(60, ch - topPad - bottomPad);
   const cap = state.instrument === "guitar" ? state.effectiveCapo : 0;
 
@@ -3285,9 +3153,8 @@ function drawScrollingTablature() {
   const pxPerSec = (cw - hitX - 16) / lookAheadSec;
   const t = state.currentTime;
 
-  // 1. Beat & Measure Vertical Grid by BPM
-  const anyScore = state.score || state.scores.piano || state.scores.guitar || state.scores.bass;
-  const bpm = (anyScore && anyScore.bpm) ? anyScore.bpm : 100;
+  // 1. Beat & Measure Vertical Grid
+  const { bpm } = getBpmAndBarSec();
   const beatSec = 60 / bpm;
   const firstBeatIdx = Math.max(0, Math.floor((t - lookBehindSec) / beatSec));
   const maxTime = t + lookAheadSec + 0.15;
@@ -3297,8 +3164,8 @@ function drawScrollingTablature() {
     const x = hitX + (bt - t) * pxPerSec;
     if (x < 68 || x > cw) continue;
     const isBar = bIdx % 4 === 0;
-    ctx.strokeStyle = isBar ? "rgba(148, 163, 184, 0.26)" : "rgba(148, 163, 184, 0.08)";
-    ctx.lineWidth = isBar ? 1.4 : 1;
+    ctx.strokeStyle = isBar ? "rgba(255, 255, 255, 0.14)" : "rgba(255, 255, 255, 0.045)";
+    ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(x, topPad - 8);
     ctx.lineTo(x, topPad + staffH + 6);
@@ -3306,25 +3173,25 @@ function drawScrollingTablature() {
 
     if (isBar) {
       const barNum = Math.floor(bIdx / 4) + 1;
-      ctx.fillStyle = "rgba(148, 163, 184, 0.55)";
-      ctx.font = "600 10px JetBrains Mono, monospace";
+      ctx.fillStyle = "rgba(139, 146, 158, 0.55)";
+      ctx.font = "500 10px JetBrains Mono, monospace";
       ctx.textAlign = "left";
-      ctx.fillText(`Т.${barNum}`, x + 4, 15);
+      ctx.fillText(`Такт ${barNum}`, x + 4, 14);
     }
   }
 
-  // 2. Horizontal Tablature String Lines
+  // 2. String Lines
   ordered.forEach((st) => {
     const y = stringY.get(st.string);
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
-    ctx.lineWidth = st.wound ? 1.35 : 1.0;
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.13)";
+    ctx.lineWidth = st.wound ? 1.2 : 0.95;
     ctx.beginPath();
     ctx.moveTo(68, y);
     ctx.lineTo(cw, y);
     ctx.stroke();
   });
 
-  // 3. Chord Headers & Vertical Simultaneous Chord Connectors
+  // 3. Chord Headers & Vertical Chord Connectors
   const steps = state.filteredSteps;
   let lastChordLabel = "";
   let lastChordX = -999;
@@ -3337,8 +3204,8 @@ function drawScrollingTablature() {
     if (stp.notes.length >= 2 && sx >= 68 && sx <= cw) {
       const ys = stp.notes.map((n) => stringY.get(n.string)).filter((v) => v != null);
       if (ys.length >= 2) {
-        ctx.strokeStyle = "rgba(251, 191, 36, 0.28)";
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = "rgba(212, 163, 89, 0.22)";
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.moveTo(sx, Math.min(...ys));
         ctx.lineTo(sx, Math.max(...ys));
@@ -3350,8 +3217,8 @@ function drawScrollingTablature() {
       const cx = Math.max(hitX + 4, sx);
       if (cx >= hitX && cx <= cw - 30 && (stp.chord !== lastChordLabel || cx - lastChordX > 85)) {
         if (cx - lastChordX > 42) {
-          ctx.fillStyle = "#fcd34d";
-          ctx.font = "700 11.5px Inter, sans-serif";
+          ctx.fillStyle = "#d4a359";
+          ctx.font = "600 11px Inter, sans-serif";
           ctx.textAlign = "left";
           ctx.fillText(stp.chord, cx - 4, 24);
           lastChordLabel = stp.chord;
@@ -3361,7 +3228,7 @@ function drawScrollingTablature() {
     }
   }
 
-  // 4. Sustain Capsules, Legato Arcs / Slide Lines & Crisp Fret Badges
+  // 4. Matte Sustain Tails, Legato & Fret Badges (zero shadowBlur)
   const notes = getFilteredNotes();
   const prevNoteByString = new Map();
 
@@ -3380,13 +3247,11 @@ function drawScrollingTablature() {
     const isActive = n.start <= t + 0.02 && n.end >= t - 0.015;
     const fc = FINGER_COLORS[n.finger] || FINGER_COLORS[1];
 
-    // Legato arc (hammer / pull) or diagonal slide line from previous note on same string
     if (prevSameStr && (n.technique === "hammer" || n.technique === "pull" || n.technique === "slide")) {
       const px0 = hitX + (prevSameStr.start - t) * pxPerSec;
       if (px0 >= 50 && x0 - px0 <= 190 && x0 > px0 + 10) {
-        ctx.save();
-        ctx.strokeStyle = "rgba(192, 132, 252, 0.85)";
-        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = "rgba(150, 139, 179, 0.7)";
+        ctx.lineWidth = 1.4;
         if (n.technique === "slide") {
           ctx.beginPath();
           ctx.moveTo(px0 + 11, y + 3);
@@ -3395,105 +3260,91 @@ function drawScrollingTablature() {
         } else {
           ctx.beginPath();
           ctx.moveTo(px0 + 8, y - 9);
-          ctx.quadraticCurveTo((px0 + x0) / 2, y - 20, x0 - 8, y - 9);
+          ctx.quadraticCurveTo((px0 + x0) / 2, y - 18, x0 - 8, y - 9);
           ctx.stroke();
-          ctx.fillStyle = "#e9d5ff";
-          ctx.font = "700 9.5px JetBrains Mono, monospace";
+          ctx.fillStyle = "#c5c9d2";
+          ctx.font = "600 9px JetBrains Mono, monospace";
           ctx.textAlign = "center";
-          ctx.fillText(n.technique === "hammer" ? "h" : "p", (px0 + x0) / 2, y - 16);
+          ctx.fillText(n.technique === "hammer" ? "h" : "p", (px0 + x0) / 2, y - 15);
         }
-        ctx.restore();
       }
     }
 
-    // Sustain tail bar
     const barLeft = Math.max(68, x0);
     const barRight = Math.min(cw, Math.max(barLeft + 6, x1));
     if (barRight > barLeft) {
       ctx.save();
-      ctx.fillStyle = isActive ? fc.fill : "rgba(56, 189, 248, 0.28)";
-      ctx.globalAlpha = isActive ? 0.45 : 0.65;
-      roundRect(ctx, barLeft, y - 4.5, barRight - barLeft, 9, 4.5);
+      ctx.fillStyle = isActive ? fc.fill : "rgba(107, 147, 184, 0.24)";
+      ctx.globalAlpha = isActive ? 0.35 : 0.6;
+      roundRect(ctx, barLeft, y - 4, barRight - barLeft, 8, 4);
       ctx.fill();
       ctx.restore();
     }
 
-    // Note head badge (pins smoothly onto hitX while note is actively ringing!)
     const headX = isActive ? Math.max(hitX, x0) : x0;
     if (headX >= 68 && headX <= cw + 14) {
       const txt = formatFretMarkerText(n);
-      const pillW = Math.max(20, txt.length * 7.5 + 10);
-      const pillH = 18;
+      const pillW = Math.max(20, txt.length * 7.2 + 10);
+      const pillH = 17;
 
-      ctx.save();
-      if (isActive) {
-        ctx.shadowColor = fc.glow;
-        ctx.shadowBlur = 12;
-      }
-      ctx.fillStyle = isActive ? fc.fill : "#162235";
-      roundRect(ctx, headX - pillW / 2, y - pillH / 2, pillW, pillH, 6);
+      ctx.fillStyle = isActive ? fc.fill : "#1e222a";
+      roundRect(ctx, headX - pillW / 2, y - pillH / 2, pillW, pillH, 5);
       ctx.fill();
 
-      ctx.strokeStyle = isActive ? "#ffffff" : fc.fill;
-      ctx.lineWidth = isActive ? 1.7 : 1.25;
+      ctx.strokeStyle = isActive ? "rgba(255, 255, 255, 0.7)" : fc.fill;
+      ctx.lineWidth = 1.1;
       ctx.stroke();
 
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = isActive ? fc.text : "#f1f5f9";
-      ctx.font = "800 11px JetBrains Mono, monospace";
+      ctx.fillStyle = isActive ? fc.text : "#eceef2";
+      ctx.font = "600 10.5px JetBrains Mono, monospace";
       ctx.textAlign = "center";
-      ctx.fillText(txt, headX, y + 3.8);
-      ctx.restore();
+      ctx.fillText(txt, headX, y + 3.6);
     }
   }
 
-  // 5. Left String Header Rail & Neon Vertical Hit-Line
-  ctx.fillStyle = "rgba(9, 13, 23, 0.94)";
+  // 5. Left String Header Rail & Calm Playhead Line
+  ctx.fillStyle = "#16181d";
   ctx.fillRect(0, 0, 68, ch);
-  ctx.strokeStyle = "rgba(148, 163, 184, 0.2)";
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
   ctx.beginPath();
   ctx.moveTo(68, 0);
   ctx.lineTo(68, ch);
   ctx.stroke();
 
-  ctx.fillStyle = "#94a3b8";
-  ctx.font = "700 10px Inter, sans-serif";
+  ctx.fillStyle = "#8b929e";
+  ctx.font = "600 9.5px Inter, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText(cap > 0 ? `КАПО ${cap}` : "ТАБ", 34, 18);
+  ctx.fillText(cap > 0 ? `КАПО ${cap}` : "ТАБ", 34, 16);
 
   ordered.forEach((st) => {
     const y = stringY.get(st.string);
     const tuned = formatNoteName(st.midi + cap, false);
-    ctx.fillStyle = "#e2e8f0";
-    ctx.font = "700 11px JetBrains Mono, monospace";
+    ctx.fillStyle = "#c5c9d2";
+    ctx.font = "500 10.5px JetBrains Mono, monospace";
     ctx.textAlign = "center";
-    ctx.fillText(`${st.string}:${tuned}`, 34, y + 3.8);
+    ctx.fillText(`${st.string}:${tuned}`, 34, y + 3.6);
   });
 
-  // Hit-Line ("Сейчас играется")
-  ctx.save();
-  ctx.strokeStyle = "#38bdf8";
-  ctx.shadowColor = "rgba(56, 189, 248, 0.85)";
-  ctx.shadowBlur = 10;
-  ctx.lineWidth = 2.4;
+  // Clean Matte Playhead Line
+  ctx.strokeStyle = "rgba(212, 163, 89, 0.78)";
+  ctx.lineWidth = 1.75;
   ctx.beginPath();
   ctx.moveTo(hitX, topPad - 12);
-  ctx.lineTo(hitX, topPad + staffH + 10);
+  ctx.lineTo(hitX, topPad + staffH + 8);
   ctx.stroke();
 
-  ctx.fillStyle = "#38bdf8";
+  ctx.fillStyle = "#d4a359";
   ctx.beginPath();
-  ctx.moveTo(hitX - 5, topPad - 14);
-  ctx.lineTo(hitX + 5, topPad - 14);
-  ctx.lineTo(hitX, topPad - 6);
+  ctx.moveTo(hitX - 4, topPad - 13);
+  ctx.lineTo(hitX + 4, topPad - 13);
+  ctx.lineTo(hitX, topPad - 7);
   ctx.closePath();
   ctx.fill();
-  ctx.restore();
 
   ctx.restore();
 }
 
-// ---------------- Classic 6x5 SVG Guitar Chord Diagram ----------------
+// ---------------- Compact Stage Header Live Readout & Mini Chord Diagram ----------------
 function renderGuitarChordDiagram(activeNotes) {
   const svg = document.getElementById("guitarChordDiagramSvg");
   if (!svg) return;
@@ -3501,9 +3352,10 @@ function renderGuitarChordDiagram(activeNotes) {
   svg.innerHTML = "";
 
   const cap = state.effectiveCapo;
-  const x0 = 24, y0 = 24;
-  const colW = 14.5; // 6 strings -> 5 intervals = 72.5px
-  const rowH = 16;   // 5 frets = 80px
+  const x0 = 22;
+  const y0 = 20;
+  const colW = 14.5;
+  const rowH = 16;
   const gridW = colW * 5;
   const gridH = rowH * 5;
 
@@ -3524,7 +3376,6 @@ function renderGuitarChordDiagram(activeNotes) {
   const baseFret = maxRel <= 5 ? cap + 1 : minFret;
   const atNut = baseFret === cap + 1;
 
-  // Grid lines: 6 vertical strings (left = 6th string E2, right = 1st string E4)
   for (let i = 0; i < 6; i++) {
     const sx = x0 + i * colW;
     svg.appendChild(
@@ -3533,8 +3384,8 @@ function renderGuitarChordDiagram(activeNotes) {
         y1: y0,
         x2: sx,
         y2: y0 + gridH,
-        stroke: "rgba(148, 163, 184, 0.45)",
-        "stroke-width": i <= 2 ? 1.35 : 1.0,
+        stroke: "rgba(255, 255, 255, 0.28)",
+        "stroke-width": 1.1,
       })
     );
   }
@@ -3546,28 +3397,26 @@ function renderGuitarChordDiagram(activeNotes) {
         y1: ry,
         x2: x0 + gridW,
         y2: ry,
-        stroke: r === 0 && atNut ? "#f8fafc" : "rgba(148, 163, 184, 0.35)",
-        "stroke-width": r === 0 && atNut ? 3.4 : 1.0,
+        stroke: r === 0 && atNut ? "#eceef2" : "rgba(255, 255, 255, 0.22)",
+        "stroke-width": r === 0 && atNut ? 3.0 : 1.0,
       })
     );
   }
 
-  // Base fret label on left (e.g. "3fr" or "К2")
   if (!atNut || cap > 0) {
     const bfLbl = mk("text", {
-      x: x0 - 5,
+      x: x0 - 4,
       y: y0 + rowH * 0.72,
-      fill: "#fcd34d",
-      "font-size": 9.5,
-      "font-weight": 700,
+      fill: "#d4a359",
+      "font-size": 10,
+      "font-weight": 600,
       "font-family": "JetBrains Mono, monospace",
       "text-anchor": "end",
     });
-    bfLbl.textContent = !atNut ? `${baseFret}л` : `К${cap}`;
+    bfLbl.textContent = !atNut ? `${baseFret}` : `К${cap}`;
     svg.appendChild(bfLbl);
   }
 
-  // Barre arc/bar inside diagram
   const barreNotes = activeNotes.filter((n) => n.barre_fret != null && n.fret === n.barre_fret);
   if (barreNotes.length >= 2) {
     const bf = barreNotes[0].barre_fret;
@@ -3580,18 +3429,17 @@ function renderGuitarChordDiagram(activeNotes) {
       svg.appendChild(
         mk("rect", {
           x: x0 + cMin * colW - 5,
-          y: cy - 5,
+          y: cy - 4.5,
           width: (cMax - cMin) * colW + 10,
-          height: 10,
-          rx: 5,
-          fill: "#38bdf8",
+          height: 9,
+          rx: 4.5,
+          fill: "#6b93b8",
           opacity: "0.85",
         })
       );
     }
   }
 
-  // Open ○ / Muted ✕ top markers & fretted finger dots
   for (let sNum = 6; sNum >= 1; sNum--) {
     const col = 6 - sNum;
     const sx = x0 + col * colW;
@@ -3601,24 +3449,24 @@ function renderGuitarChordDiagram(activeNotes) {
       if (activeNotes.length > 0) {
         const xSym = mk("text", {
           x: sx,
-          y: y0 - 7,
-          fill: "rgba(248, 113, 113, 0.85)",
+          y: y0 - 6,
+          fill: "rgba(194, 131, 120, 0.85)",
           "font-size": 10,
-          "font-weight": 700,
+          "font-weight": 600,
           "text-anchor": "middle",
         });
-        xSym.textContent = "✕";
+        xSym.textContent = "×";
         svg.appendChild(xSym);
       }
     } else if (note.fret <= cap) {
       svg.appendChild(
         mk("circle", {
           cx: sx,
-          cy: y0 - 10,
-          r: 4.2,
+          cy: y0 - 9,
+          r: 3.8,
           fill: "none",
-          stroke: "#2dd4bf",
-          "stroke-width": 1.8,
+          stroke: "#68a885",
+          "stroke-width": 1.6,
         })
       );
     } else {
@@ -3629,255 +3477,347 @@ function renderGuitarChordDiagram(activeNotes) {
         mk("circle", {
           cx: sx,
           cy,
-          r: 5.8,
+          r: 5.5,
           fill: fc.fill,
-          stroke: "#ffffff",
-          "stroke-width": 1,
         })
       );
-      const fTxt = mk("text", {
-        x: sx,
-        y: cy + 3.1,
-        fill: fc.text,
-        "font-size": 8.5,
-        "font-weight": 800,
-        "font-family": "JetBrains Mono, monospace",
-        "text-anchor": "middle",
-      });
-      fTxt.textContent = String(note.finger || 1);
-      svg.appendChild(fTxt);
     }
-
-    // Bottom string letter
-    const stObj = GUITAR_TUNING.find((t) => t.string === sNum);
-    const bTxt = mk("text", {
-      x: sx,
-      y: y0 + gridH + 13,
-      fill: note ? "#e2e8f0" : "#64748b",
-      "font-size": 8.5,
-      "font-weight": 700,
-      "font-family": "JetBrains Mono, monospace",
-      "text-anchor": "middle",
-    });
-    bTxt.textContent = note ? formatNoteName(note.midi, false) : (stObj ? stObj.short : "");
-    svg.appendChild(bTxt);
   }
 }
 
 function describeHarmonicDegree(midi) {
   const anyScore = state.score || state.scores.piano || state.scores.guitar || state.scores.bass;
   const parsed = parseKeySignature(anyScore && anyScore.key_signature);
-  if (!parsed) return "Басовая линия";
+  if (!parsed) return "Бас";
   const tonicPc = ((parsed.pc + state.transpose) % 12 + 12) % 12;
   const interval = (((midi % 12) - tonicPc) % 12 + 12) % 12;
   const table = {
-    0: "I · Тоника (основной тон)",
-    2: "II · Вторая ступень",
-    3: "bIII · Малая терция",
+    0: "I · Тоника",
+    2: "II ступень",
+    3: "bIII · Терция",
     4: "III · Терция",
     5: "IV · Субдоминанта",
-    7: "V · Доминанта (квинта)",
-    8: "bVI · Шестая ступень",
-    9: "VI · Шестая ступень",
-    10: "bVII · Седьмая ступень",
-    11: "VII · Вводный тон",
+    7: "V · Доминанта",
+    8: "bVI ступень",
+    9: "VI ступень",
+    10: "bVII ступень",
+    11: "VII ступень",
   };
-  return table[interval] || `+${interval} пт от тоники`;
+  return table[interval] || "Бас";
 }
 
 function formatHandPositionRange(notes, cap = 0) {
   const fretted = notes.filter((n) => n.fret > cap).map((n) => n.fret);
   if (!fretted.length) {
-    return cap > 0 ? `Открытая у капо (${ROMAN_FRETS[cap]} лад)` : "Открытая позиция (0 лад)";
+    return cap > 0 ? `Открытая у капо (${ROMAN_FRETS[cap]} лад)` : "Открытая позиция";
   }
   const fMin = Math.min(...fretted);
   const fMax = Math.max(Math.max(...fretted), fMin + 3);
-  return `Позиция руки: ${ROMAN_FRETS[fMin] || fMin}–${ROMAN_FRETS[Math.min(22, fMax)] || fMax} лад`;
+  return `Позиция ${ROMAN_FRETS[fMin] || fMin}–${ROMAN_FRETS[Math.min(22, fMax)] || fMax}`;
 }
 
 function updateLiveReadout() {
   const active = getCurrentlyActiveNotes();
   const total = state.filteredSteps.length;
   const cur = total ? state.currentStepIndex + 1 : 0;
-  const stepStr = `${cur} / ${total}`;
+  const stepCounterEl = document.getElementById("liveStepCounter");
+  if (stepCounterEl) {
+    stepCounterEl.textContent = `Шаг ${cur} / ${total}`;
+  }
 
   if (state.instrument === "piano") {
     const left = active.filter((n) => n.hand === "left").sort((a, b) => a.midi - b.midi);
     const right = active.filter((n) => n.hand !== "left").sort((a, b) => a.midi - b.midi);
 
-    document.getElementById("liveChord").textContent = detectChordName(active.map((n) => n.midi));
-    document.getElementById("liveLeftNotes").innerHTML = left.length
-      ? left.map((n) => `<span class="note-pill left">${formatNoteName(n.midi)}</span>`).join("")
-      : "—";
-    document.getElementById("liveRightNotes").innerHTML = right.length
-      ? right.map((n) => `<span class="note-pill right">${formatNoteName(n.midi)}</span>`).join("")
-      : "—";
-    document.getElementById("liveStepCounter").textContent = stepStr;
+    const chordEl = document.getElementById("liveChord");
+    if (chordEl) chordEl.textContent = detectChordName(active.map((n) => n.midi));
+
+    const leftEl = document.getElementById("liveLeftNotes");
+    if (leftEl) {
+      leftEl.innerHTML = left.length
+        ? left.map((n) => `<span class="note-pill left">${formatNoteName(n.midi)}</span>`).join("")
+        : "—";
+    }
+    const rightEl = document.getElementById("liveRightNotes");
+    if (rightEl) {
+      rightEl.innerHTML = right.length
+        ? right.map((n) => `<span class="note-pill right">${formatNoteName(n.midi)}</span>`).join("")
+        : "—";
+    }
     return;
   }
 
   if (state.instrument === "guitar") {
     const chordName = detectChordName(active.map((n) => n.midi));
-    document.getElementById("liveGuitarChord").textContent = chordName;
-    document.getElementById("liveGuitarStepCounter").textContent = stepStr;
+    const gChordEl = document.getElementById("liveGuitarChord");
+    if (gChordEl) gChordEl.textContent = chordName;
 
     const hasBarre = active.some((n) => n.barre_fret != null);
     const shapeTag = document.getElementById("liveGuitarShapeTag");
     if (shapeTag) {
       if (!active.length) {
-        shapeTag.textContent = state.effectiveCapo > 0 ? `Капо ${state.effectiveCapo} лад` : "Пауза";
+        shapeTag.textContent = state.effectiveCapo > 0 ? `Капо ${state.effectiveCapo}` : "Аккорд";
       } else if (hasBarre) {
         const bf = active.find((n) => n.barre_fret != null)?.barre_fret;
-        shapeTag.textContent = `Баррэ ${ROMAN_FRETS[bf] || bf} лад`;
+        shapeTag.textContent = `Баррэ ${ROMAN_FRETS[bf] || bf}`;
       } else if (active.some((n) => n.fret === state.effectiveCapo)) {
-        shapeTag.textContent = state.effectiveCapo > 0 ? `Откр. (Капо ${state.effectiveCapo})` : "Открытая форма";
+        shapeTag.textContent = state.effectiveCapo > 0 ? `Капо ${state.effectiveCapo}` : "Откр. форма";
       } else {
-        shapeTag.textContent = active.length >= 3 ? "Закрытый аккорд" : "Мелодия / Перебор";
+        shapeTag.textContent = active.length >= 3 ? "Аккорд" : "Перебор";
       }
     }
 
     renderGuitarChordDiagram(active);
 
     const sortedByStr = [...active].sort((a, b) => b.string - a.string);
-    document.getElementById("liveGuitarFrets").innerHTML = sortedByStr.length
-      ? sortedByStr
-          .map(
-            (n) =>
-              `<span class="note-pill finger-${n.finger || 0}">${n.string}стр:${n.fret}лад · ${formatNoteName(n.midi)}</span>`
-          )
-          .join("")
-      : "—";
-    document.getElementById("liveGuitarPosition").textContent = formatHandPositionRange(active, state.effectiveCapo);
+    const fretsEl = document.getElementById("liveGuitarFrets");
+    if (fretsEl) {
+      fretsEl.innerHTML = sortedByStr.length
+        ? sortedByStr
+            .map((n) => `<span class="note-pill finger-${n.finger || 0}">${n.string}-я: ${n.fret} лад (${formatNoteName(n.midi, false)})</span>`)
+            .join("")
+        : "—";
+    }
+    const posEl = document.getElementById("liveGuitarPosition");
+    if (posEl) posEl.textContent = formatHandPositionRange(active, state.effectiveCapo);
 
-    // Smart Capo Hint
+    const techMap = {
+      open: "Открытые струны",
+      barre: "Баррэ",
+      strum: "Бой / аккорд",
+      pluck: "Щипок",
+      hammer: "Легато (h)",
+      pull: "Легато (p)",
+      slide: "Слайд (/)",
+    };
+    const activeTechs = [...new Set(active.map((n) => techMap[n.technique] || "Щипок"))];
+    const techEl = document.getElementById("liveGuitarTechnique");
+    if (techEl) techEl.textContent = active.length ? activeTechs.join(" · ") : "Пауза";
+
     const rec = state.recommendedCapo;
     const capoBox = document.getElementById("liveGuitarCapoHint");
     if (capoBox) {
       if (rec.capo > 0 && state.effectiveCapo !== rec.capo) {
-        capoBox.innerHTML = `<span>${escapeHtml(rec.label)}</span> <button type="button" class="btn-capo-apply" id="btnQuickApplyCapo">Поставить Капо ${rec.capo}</button>`;
+        capoBox.innerHTML = `<span class="meta-dot">·</span> <button type="button" class="btn-capo-apply" id="btnQuickApplyCapo">${escapeHtml(rec.label)}</button>`;
         document.getElementById("btnQuickApplyCapo")?.addEventListener("click", () => {
           setCapoMode(String(rec.capo));
         });
-      } else if (state.effectiveCapo > 0) {
-        capoBox.innerHTML = `<span>Каподастр установлен на ${state.effectiveCapo} ладу (${escapeHtml(rec.shapeKey || "открытые формы")})</span>`;
       } else {
-        capoBox.textContent = rec.label || "Стандартный строй EADGBE";
+        capoBox.innerHTML = "";
       }
     }
-
-    const techMap = {
-      open: "Открытые струны",
-      barre: "Приём Баррэ (указательный палец)",
-      strum: "Аккордовый бой / щипок",
-      pluck: "Щипок / Арпеджио",
-      hammer: "Легато Hammer-On (восходящее h)",
-      pull: "Легато Pull-Off (нисходящее p)",
-      slide: "Слайд вдоль струны (/)",
-    };
-    const activeTechs = [...new Set(active.map((n) => techMap[n.technique] || "Щипок"))];
-    document.getElementById("liveGuitarTechnique").textContent = active.length
-      ? `Приём: ${activeTechs.join(" · ")}`
-      : "Приём: ожидание вступления гитары";
     return;
   }
 
   // Bass HUD
-  document.getElementById("liveBassStepCounter").textContent = stepStr;
   const primary = active[0];
+  const bNoteEl = document.getElementById("liveBassNote");
+  const bDegEl = document.getElementById("liveBassDegree");
+  const bFingEl = document.getElementById("liveBassFingering");
+  const bPosEl = document.getElementById("liveBassPosition");
+
   if (primary) {
-    const strObj = BASS_TUNING.find((s) => s.string === primary.string);
-    document.getElementById("liveBassNote").textContent = formatNoteName(primary.midi, true);
-    document.getElementById("liveBassDegree").textContent = describeHarmonicDegree(primary.midi);
-    document.getElementById("liveBassFingering").innerHTML = active
-      .map((n) => {
-        const sInfo = BASS_TUNING.find((s) => s.string === n.string);
-        const fInfo = FINGER_COLORS[n.finger] || FINGER_COLORS[1];
-        return `<span class="note-pill finger-${n.finger || 0}">${n.string}-я стр. (${sInfo ? sInfo.short : ""}) · ${n.fret} лад · ${fInfo.name}</span>`;
-      })
-      .join("");
-    document.getElementById("liveBassPosition").textContent = formatHandPositionRange(active, 0);
-  } else {
-    document.getElementById("liveBassNote").textContent = "—";
-    document.getElementById("liveBassDegree").textContent = "Пауза";
-    document.getElementById("liveBassFingering").textContent = "—";
-    document.getElementById("liveBassPosition").textContent = "Ожидание басовой ноты";
-  }
-
-  const nextNotes = getNextPreviewNotes();
-  const nextPrimary = nextNotes[0];
-  if (nextPrimary) {
-    const nsInfo = BASS_TUNING.find((s) => s.string === nextPrimary.string);
-    document.getElementById("liveBassNext").innerHTML =
-      `<span class="note-pill finger-${nextPrimary.finger || 0}">→ ${formatNoteName(nextPrimary.midi, true)} · ${nextPrimary.string}-я стр. (${nsInfo ? nsInfo.short : ""}) · ${nextPrimary.fret} лад</span>`;
-    if (primary) {
-      const diff = nextPrimary.midi - primary.midi;
-      const dir = diff === 0 ? "Повтор ноты" : (diff > 0 ? `Скачок вверх +${diff} пт` : `Ход вниз ${diff} пт`);
-      document.getElementById("liveBassInterval").textContent = dir;
-    } else {
-      document.getElementById("liveBassInterval").textContent = "Следующее вступление баса";
+    if (bNoteEl) bNoteEl.textContent = formatNoteName(primary.midi, true);
+    if (bDegEl) bDegEl.textContent = describeHarmonicDegree(primary.midi);
+    if (bFingEl) {
+      bFingEl.innerHTML = active
+        .map((n) => {
+          const sInfo = BASS_TUNING.find((s) => s.string === n.string);
+          const fInfo = FINGER_COLORS[n.finger] || FINGER_COLORS[1];
+          return `<span class="note-pill finger-${n.finger || 0}">${n.string}-я (${sInfo ? sInfo.short : ""}) · ${n.fret} лад · ${fInfo.name}</span>`;
+        })
+        .join("");
     }
+    if (bPosEl) bPosEl.textContent = formatHandPositionRange(active, 0);
   } else {
-    document.getElementById("liveBassNext").textContent = "—";
-    document.getElementById("liveBassInterval").textContent = "Конец партии";
+    if (bNoteEl) bNoteEl.textContent = "—";
+    if (bDegEl) bDegEl.textContent = "Бас";
+    if (bFingEl) bFingEl.textContent = "—";
+    if (bPosEl) bPosEl.textContent = "Пауза";
+  }
+
+  const nextPrimary = getNextPreviewNotes()[0];
+  const bNextEl = document.getElementById("liveBassNext");
+  if (bNextEl) {
+    if (nextPrimary) {
+      bNextEl.innerHTML = `<span class="note-pill finger-${nextPrimary.finger || 0}">${formatNoteName(nextPrimary.midi, true)} (${nextPrimary.string}-я: ${nextPrimary.fret} лад)</span>`;
+    } else {
+      bNextEl.textContent = "—";
+    }
   }
 }
 
-function updateTimelineUI() {
-  const dur = Math.max(0.01, state.duration);
-  const pct = Math.max(0, Math.min(100, (state.currentTime / dur) * 100));
-  document.getElementById("timeCurrent").textContent = fmtTime(state.currentTime);
-  document.getElementById("timelineProgress").style.width = `${pct}%`;
-  document.getElementById("timelineThumb").style.left = `${pct}%`;
-
-  document.getElementById("mixerTimeCur").textContent = fmtTimeShort(state.currentTime);
-  const mixSeek = document.getElementById("mixerSeek");
-  if (document.activeElement !== mixSeek) {
-    mixSeek.value = state.currentTime;
-  }
-
-  // Loop overlay
-  const loopEl = document.getElementById("loopRegion");
-  if (state.loopA !== null && state.loopB !== null && state.loopB > state.loopA) {
-    loopEl.classList.remove("hidden");
-    loopEl.style.left = `${(state.loopA / dur) * 100}%`;
-    loopEl.style.width = `${((state.loopB - state.loopA) / dur) * 100}%`;
-    document.getElementById("btnClearLoop").classList.remove("hidden");
-  } else {
-    loopEl.classList.add("hidden");
-    document.getElementById("btnClearLoop").classList.add("hidden");
-  }
-  document.getElementById("btnSetLoopA").textContent = state.loopA !== null ? `A: ${fmtTimeShort(state.loopA)}` : "A: —";
-  document.getElementById("btnSetLoopB").textContent = state.loopB !== null ? `B: ${fmtTimeShort(state.loopB)}` : "B: —";
+// ============================================================================
+// Song Structure Map, Section Looping & Synchronized Lyrics Songbook
+// ============================================================================
+function getBpmAndBarSec() {
+  const anyScore = state.score || state.scores.piano || state.scores.guitar || state.scores.bass;
+  const bpm = Math.max(45, Number((anyScore && anyScore.bpm) || (state.lyrics && state.lyrics.bpm) || 100));
+  const beatSec = 60 / bpm;
+  return { bpm, beatSec, barSec: beatSec * 4 };
 }
 
-function renderTimelineDensity() {
-  const canvas = document.getElementById("timelineDensityCanvas");
-  const track = document.getElementById("timelineTrack");
-  if (!canvas || !track) return;
-  const w = track.clientWidth || 600;
-  const h = track.clientHeight || 36;
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d");
-  ctx.clearRect(0, 0, w, h);
+function getMeasureNumber(timeSec) {
+  const { barSec } = getBpmAndBarSec();
+  return Math.max(1, Math.floor(Math.max(0, timeSec) / barSec) + 1);
+}
 
-  const notes = getFilteredNotes();
+function rebuildEffectiveSections() {
+  const dur = Math.max(1, state.duration || 1);
+  if (state.lyrics && Array.isArray(state.lyrics.sections) && state.lyrics.sections.length > 0) {
+    state.effectiveSections = state.lyrics.sections.map((s, idx) => ({
+      id: s.id || `sec_${idx}`,
+      start: Math.max(0, Number(s.start) || 0),
+      end: Math.min(dur, Number(s.end) || dur),
+      type: s.type || "verse",
+      label: s.label || `Часть ${idx + 1}`,
+      has_vocals: Boolean(s.has_vocals),
+    }));
+    state.effectiveSections[state.effectiveSections.length - 1].end = dur;
+    return;
+  }
+
+  // Automatic client-side fallback sections if project has no lyrics.json yet
+  const steps = state.filteredSteps;
+  const fallback = [];
+  const firstNoteT = steps.length ? steps[0].time : 0;
+  let cursor = 0;
+
+  if (firstNoteT >= 4.0) {
+    fallback.push({ id: "sec_intro", start: 0, end: firstNoteT, type: "intro", label: "Вступление", has_vocals: false });
+    cursor = firstNoteT;
+  }
+
+  const chunkLen = 32;
+  let partNum = 1;
+  while (cursor < dur - 4) {
+    const nextEnd = Math.min(dur, cursor + chunkLen);
+    const isLast = dur - nextEnd < 8;
+    const endT = isLast ? dur : nextEnd;
+    fallback.push({
+      id: `sec_p${partNum}`,
+      start: cursor,
+      end: endT,
+      type: isLast && endT - cursor <= 18 ? "outro" : "interlude",
+      label: isLast && endT - cursor <= 18 ? "Финал" : `Часть ${partNum}`,
+      has_vocals: false,
+    });
+    cursor = endT;
+    partNum++;
+  }
+  if (!fallback.length) {
+    fallback.push({ id: "sec_0", start: 0, end: dur, type: "interlude", label: "Весь трек", has_vocals: false });
+  }
+  state.effectiveSections = fallback;
+}
+
+function getActiveSectionInfo(timeSec = state.currentTime) {
+  const secs = state.effectiveSections;
+  if (!secs.length) {
+    return { section: null, sectionIndex: -1, sectionSteps: state.filteredSteps, stepPosInSection: state.currentStepIndex + 1 };
+  }
+  let sec = secs[secs.length - 1];
+  let secIdx = secs.length - 1;
+  for (let i = 0; i < secs.length; i++) {
+    if (timeSec < secs[i].end - 0.01 || i === secs.length - 1) {
+      sec = secs[i];
+      secIdx = i;
+      break;
+    }
+  }
+
+  const steps = state.filteredSteps;
+  const sectionSteps = steps.filter((st) => st.time >= sec.start - 0.04 && st.time < sec.end + 0.02);
+  let stepPos = 0;
+  if (sectionSteps.length > 0) {
+    const curStep = steps[state.currentStepIndex];
+    if (curStep) {
+      const idxInSec = sectionSteps.findIndex((s) => s.index >= curStep.index);
+      stepPos = idxInSec >= 0 ? idxInSec + 1 : sectionSteps.length;
+    }
+  }
+  return { section: sec, sectionIndex: secIdx, sectionSteps, stepPosInSection: stepPos };
+}
+
+function renderSongMap() {
+  const bar = document.getElementById("songSectionsBar");
+  if (!bar) return;
+  bar.innerHTML = "";
+
   const dur = Math.max(1, state.duration);
-  if (!notes.length) return;
+  const secs = state.effectiveSections;
 
-  const bins = Math.min(200, Math.max(60, Math.floor(w / 5)));
-  const counts = new Array(bins).fill(0);
-  notes.forEach((n) => {
-    const idx = Math.min(bins - 1, Math.max(0, Math.floor((n.start / dur) * bins)));
-    counts[idx]++;
+  secs.forEach((sec) => {
+    const widthPct = Math.max(1.5, ((sec.end - sec.start) / dur) * 100);
+    const seg = document.createElement("div");
+    seg.className = `song-section-seg type-${sec.type}`;
+    seg.dataset.secId = sec.id;
+    seg.style.width = `${widthPct.toFixed(3)}%`;
+    seg.title = `${sec.label} (${fmtTimeShort(sec.start)} – ${fmtTimeShort(sec.end)}) · Двойной клик — зациклить эту часть`;
+    seg.innerHTML = `<span class="song-section-label">${escapeHtml(sec.label)}</span>`;
+    bar.appendChild(seg);
   });
-  const maxC = Math.max(1, ...counts);
-  const bw = w / bins;
-  for (let i = 0; i < bins; i++) {
-    const bh = (counts[i] / maxC) * (h - 6);
-    ctx.fillStyle = "rgba(56, 189, 248, 0.35)";
-    ctx.fillRect(i * bw, h - bh, Math.max(1, bw - 1), bh);
+}
+
+function toggleSectionLoop(sec) {
+  if (!sec) return;
+  const isSameLoop =
+    state.loopA !== null &&
+    state.loopB !== null &&
+    Math.abs(state.loopA - sec.start) < 0.25 &&
+    Math.abs(state.loopB - sec.end) < 0.25;
+
+  if (isSameLoop) {
+    clearLoop();
+    showToast("Повтор части выключен");
+    return;
   }
+
+  state.loopA = sec.start;
+  state.loopB = sec.end;
+  state.loopLabel = sec.label;
+  seekTo(sec.start);
+  updateTimelineUI();
+  showToast(`Зациклена часть: ${sec.label} (${fmtTimeShort(sec.start)} – ${fmtTimeShort(sec.end)})`, "success");
+}
+
+function formatStepPlayHint(step) {
+  if (!step || !step.notes || !step.notes.length) return "—";
+  if (state.instrument !== "piano") {
+    const sorted = [...step.notes].sort((a, b) => (b.string || 0) - (a.string || 0));
+    if (sorted.length <= 2) {
+      return sorted.map((n) => `${n.string}-я: ${n.fret} лад`).join(" · ");
+    }
+    return sorted.map((n) => `${n.string}-я:${n.fret}`).join(" · ");
+  }
+  // Piano: clean ordered distinct pitch names "G · B · D"
+  const seen = [];
+  for (const n of step.notes) {
+    const nm = formatNoteName(n.midi, false);
+    if (!seen.includes(nm)) seen.push(nm);
+  }
+  return seen.join(" · ");
+}
+
+function createStepChipElement(step, topLeftText) {
+  const chip = document.createElement("button");
+  chip.type = "button";
+  chip.className = `step-chip ${step.index === state.currentStepIndex ? "active" : ""}`;
+  chip.dataset.stepIdx = String(step.index);
+  const notesHint = formatStepPlayHint(step);
+  chip.innerHTML = `
+    <div class="step-chip-top"><span>${escapeHtml(topLeftText)}</span><span class="mono">${fmtTimeShort(step.time)}</span></div>
+    <div class="step-chip-chord">${escapeHtml(step.chord)}</div>
+    <div class="step-chip-notes" title="${escapeHtml(notesHint)}">${escapeHtml(notesHint)}</div>
+  `;
+  chip.addEventListener("click", () => {
+    if (state.learningMode === "play") {
+      seekTo(step.time);
+    } else {
+      goToStep(step.index, true);
+    }
+  });
+  return chip;
 }
 
 function renderStepStrip() {
@@ -3887,49 +3827,342 @@ function renderStepStrip() {
 
   const steps = state.filteredSteps;
   if (!steps.length) {
-    strip.innerHTML = '<span style="color:var(--text-muted);font-size:12px;">Нет распознанных нот для выбранного инструмента.</span>';
+    strip.innerHTML = '<span style="color:var(--text-muted);font-size:12.5px;">Нет распознанных нот для выбранного инструмента.</span>';
     return;
   }
 
-  const isFret = state.instrument !== "piano";
   const frag = document.createDocumentFragment();
-  steps.forEach((st, idx) => {
-    const chip = document.createElement("button");
-    chip.type = "button";
-    chip.className = `step-chip ${idx === state.currentStepIndex ? "active" : ""}`;
-    chip.dataset.stepIdx = String(idx);
-    const notesStr = isFret
-      ? st.notes.map((n) => `${n.string}:${n.fret}`).join(" ")
-      : st.notes.map((n) => formatNoteName(n.midi, false)).join(" ");
-    chip.innerHTML = `
-      <div class="step-chip-top"><span>#${idx + 1}</span><span>${fmtTimeShort(st.time)}</span></div>
-      <div class="step-chip-chord">${escapeHtml(st.chord)}</div>
-      <div class="step-chip-notes">${escapeHtml(notesStr)}</div>
-    `;
-    chip.addEventListener("click", () => {
-      if (state.learningMode === "play") {
-        seekTo(st.time);
-      } else {
-        goToStep(idx, true);
-      }
-    });
-    frag.appendChild(chip);
+  let lastSecId = "";
+  steps.forEach((st) => {
+    const { section } = getActiveSectionInfo(st.time);
+    if (section && section.id !== lastSecId) {
+      lastSecId = section.id;
+      const div = document.createElement("div");
+      div.className = "step-section-divider";
+      div.textContent = section.label;
+      frag.appendChild(div);
+    }
+    const barNum = getMeasureNumber(st.time);
+    frag.appendChild(createStepChipElement(st, `Такт ${barNum}`));
   });
   strip.appendChild(frag);
 }
 
 function highlightActiveStepChip() {
-  const strip = document.getElementById("stepStrip");
-  if (!strip) return;
-  const prev = strip.querySelector(".step-chip.active");
-  if (prev) prev.classList.remove("active");
-  const cur = strip.querySelector(`.step-chip[data-step-idx="${state.currentStepIndex}"]`);
-  if (cur) {
-    cur.classList.add("active");
-    // Scroll ONLY the horizontal step strip container — never scroll the browser window vertically!
-    const targetLeft = cur.offsetLeft - strip.clientWidth / 2 + cur.clientWidth / 2;
-    strip.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
+  ["stepStrip", "phraseStepStrip"].forEach((containerId) => {
+    const strip = document.getElementById(containerId);
+    if (!strip) return;
+    strip.querySelectorAll(".step-chip.active").forEach((el) => el.classList.remove("active"));
+    const cur = strip.querySelector(`.step-chip[data-step-idx="${state.currentStepIndex}"]`);
+    if (cur) {
+      cur.classList.add("active");
+      const isVisible = !strip.closest(".hidden");
+      if (isVisible) {
+        const targetLeft = cur.offsetLeft - strip.clientWidth / 2 + cur.clientWidth / 2;
+        strip.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
+      }
+    }
+  });
+}
+
+function findActiveAndNextLyricLine(t, currentSec) {
+  const lines = (state.lyrics && Array.isArray(state.lyrics.lines)) ? state.lyrics.lines : [];
+  if (!lines.length) return { activeLine: null, nextLine: null };
+
+  // If currently inside a clearly non-vocal section (Вступление / Проигрыш / Финал), return upcoming line as nextLine
+  if (currentSec && !currentSec.has_vocals) {
+    const upcoming = lines.find((ln) => ln.start >= currentSec.end - 0.3) || null;
+    return { activeLine: null, nextLine: upcoming };
   }
+
+  let activeIdx = -1;
+  for (let i = 0; i < lines.length; i++) {
+    const ln = lines[i];
+    const nextStart = i + 1 < lines.length ? lines[i + 1].start : state.duration + 5;
+    if (t >= ln.start - 0.45 && t < nextStart - 0.12) {
+      activeIdx = i;
+      break;
+    }
+  }
+
+  if (activeIdx === -1) {
+    // Before first line of this vocal section: pick first line in currentSec
+    if (currentSec) {
+      activeIdx = lines.findIndex((ln) => ln.start >= currentSec.start - 0.35 && ln.start <= currentSec.end);
+    }
+    if (activeIdx === -1) activeIdx = 0;
+  }
+
+  return {
+    activeLine: lines[activeIdx] || null,
+    nextLine: lines[activeIdx + 1] || null,
+  };
+}
+
+function assignLineWordChords(line) {
+  const words = line.words || [];
+  if (!words.length) return [];
+  const lineSteps = state.filteredSteps.filter(
+    (st) => st.time >= line.start - 0.30 && st.time <= line.end + 0.38
+  );
+
+  const buckets = words.map(() => []);
+  lineSteps.forEach((st) => {
+    let bestIdx = 0;
+    let bestDist = 1e9;
+    for (let i = 0; i < words.length; i++) {
+      const w = words[i];
+      if (st.time >= w.start - 0.06 && st.time <= w.end + 0.06) {
+        bestIdx = i;
+        bestDist = 0;
+        break;
+      }
+      const dist = st.time < w.start ? w.start - st.time : st.time - w.end;
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = i;
+      }
+    }
+    buckets[bestIdx].push(st);
+  });
+
+  // Deduplicate consecutive identical chords so only genuine harmonic changes appear cleanly above words
+  let prevChord = "";
+  return buckets.map((bSteps) => {
+    const badges = [];
+    for (const st of bSteps) {
+      const ch = st.chord;
+      if (!ch || ch === "—") continue;
+      if (ch !== prevChord) {
+        badges.push({ chord: ch, stepIndex: st.index, endStepIndex: st.index, time: st.time });
+        prevChord = ch;
+      } else if (badges.length > 0) {
+        badges[badges.length - 1].endStepIndex = st.index;
+      }
+    }
+    return badges;
+  });
+}
+
+function updateSongbookAndSectionUI(forceRebuild = false) {
+  const t = state.currentTime;
+  const { section, sectionSteps, stepPosInSection } = getActiveSectionInfo(t);
+
+  // 1. Highlight active block on Song Map
+  const secId = section ? section.id : "";
+  if (secId !== state._activeSectionId || forceRebuild) {
+    state._activeSectionId = secId;
+    document.querySelectorAll("#songSectionsBar .song-section-seg").forEach((el) => {
+      el.classList.toggle("active", el.dataset.secId === secId);
+    });
+  }
+
+  // 2. Update Block 3 Header ("Припев · Шаг 14 из 42 в этой части")
+  const hdrEl = document.getElementById("sectionStepHeader");
+  if (hdrEl) {
+    if (section) {
+      if (sectionSteps.length > 0) {
+        hdrEl.textContent = `${section.label} · Шаг ${stepPosInSection} из ${sectionSteps.length} в этой части`;
+      } else {
+        const b0 = getMeasureNumber(section.start);
+        const b1 = Math.max(b0, getMeasureNumber(Math.max(section.start, section.end - 0.1)));
+        hdrEl.textContent = `${section.label} · Такт ${b0}–${b1}`;
+      }
+    } else {
+      hdrEl.textContent = `Шаг ${state.filteredSteps.length ? state.currentStepIndex + 1 : 0} из ${state.filteredSteps.length}`;
+    }
+  }
+
+  // 3. Render Live Songbook Stage & Phrase Step Strip (when in "lyrics" mode)
+  const stageEl = document.getElementById("liveLyricsStage");
+  const phraseStripEl = document.getElementById("phraseStepStrip");
+  if (!stageEl || !phraseStripEl) return;
+
+  const { activeLine, nextLine } = findActiveAndNextLyricLine(t, section);
+  const harmonicKey = `${state.currentProjectId}:${state.instrument}:${state.transpose}:${state.effectiveCapo}:${state.notation}:${state.handFilter}`;
+
+  if (activeLine) {
+    const renderKey = `line:${activeLine.index}:${harmonicKey}`;
+    if (forceRebuild || state._songbookRenderKey !== renderKey) {
+      state._songbookRenderKey = renderKey;
+      const wordChords = assignLineWordChords(activeLine);
+
+      const lineWrap = document.createElement("div");
+      lineWrap.className = "songbook-line-current";
+
+      (activeLine.words || []).forEach((w, wIdx) => {
+        const col = document.createElement("div");
+        col.className = "lyric-word-col";
+
+        const chordRow = document.createElement("div");
+        chordRow.className = "word-chord-row";
+        (wordChords[wIdx] || []).forEach((bd) => {
+          const cBtn = document.createElement("button");
+          cBtn.type = "button";
+          cBtn.className = "word-chord-badge";
+          cBtn.textContent = bd.chord;
+          cBtn.dataset.stepStart = String(bd.stepIndex);
+          cBtn.dataset.stepEnd = String(bd.endStepIndex);
+          cBtn.title = `Аккорд ${bd.chord} (${fmtTimeShort(bd.time)}) — перейти к шагу`;
+          cBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (state.learningMode === "play") seekTo(bd.time);
+            else goToStep(bd.stepIndex, true);
+          });
+          chordRow.appendChild(cBtn);
+        });
+
+        const wBtn = document.createElement("button");
+        wBtn.type = "button";
+        wBtn.className = "lyric-word-btn";
+        wBtn.textContent = w.word;
+        wBtn.dataset.wStart = String(w.start);
+        wBtn.dataset.wEnd = String(w.end);
+        wBtn.addEventListener("click", () => {
+          if (state.learningMode === "play") {
+            seekTo(w.start);
+          } else {
+            syncStepIndexToTime(w.start);
+            goToStep(state.currentStepIndex, true);
+          }
+        });
+
+        col.appendChild(chordRow);
+        col.appendChild(wBtn);
+        lineWrap.appendChild(col);
+      });
+
+      stageEl.innerHTML = "";
+      stageEl.appendChild(lineWrap);
+
+      if (nextLine) {
+        const nextEl = document.createElement("div");
+        nextEl.className = "songbook-line-next";
+        nextEl.innerHTML = `<span class="next-line-tag">Далее</span><span>${escapeHtml(nextLine.text)}</span>`;
+        nextEl.addEventListener("click", () => seekTo(nextLine.start));
+        stageEl.appendChild(nextEl);
+      }
+
+      // Populate phrase step cards for this vocal line
+      let phraseSteps = state.filteredSteps.filter(
+        (st) => st.time >= activeLine.start - 0.30 && st.time <= activeLine.end + 0.40
+      );
+      if (!phraseSteps.length && sectionSteps.length) {
+        phraseSteps = sectionSteps.slice(0, 12);
+      }
+      phraseStripEl.innerHTML = "";
+      const frag = document.createDocumentFragment();
+      phraseSteps.forEach((st) => {
+        frag.appendChild(createStepChipElement(st, `Такт ${getMeasureNumber(st.time)}`));
+      });
+      phraseStripEl.appendChild(frag);
+    }
+
+    // Fast 60fps word & chord highlight update (zero DOM churn)
+    stageEl.querySelectorAll(".lyric-word-btn").forEach((btn) => {
+      const ws = Number(btn.dataset.wStart);
+      const we = Number(btn.dataset.wEnd);
+      const isNow = t >= ws - 0.06 && t <= we + 0.14;
+      const isPast = t > we + 0.14;
+      btn.classList.toggle("active", isNow);
+      btn.classList.toggle("sung", !isNow && isPast);
+    });
+
+    stageEl.querySelectorAll(".word-chord-badge").forEach((badge) => {
+      const s0 = Number(badge.dataset.stepStart);
+      const s1 = Number(badge.dataset.stepEnd);
+      badge.classList.toggle("active", state.currentStepIndex >= s0 && state.currentStepIndex <= s1 + 1);
+    });
+  } else {
+    // Instrumental section without vocals (Вступление / Проигрыш / Финал)
+    const secKey = section ? section.id : "none";
+    const renderKey = `inst:${secKey}:${harmonicKey}`;
+    if (forceRebuild || state._songbookRenderKey !== renderKey) {
+      state._songbookRenderKey = renderKey;
+      const b0 = section ? getMeasureNumber(section.start) : 1;
+      const b1 = section ? Math.max(b0, getMeasureNumber(Math.max(section.start, section.end - 0.1))) : b0;
+      const secTitle = section ? section.label : "Инструментал";
+
+      stageEl.innerHTML = `
+        <div class="instrumental-banner">
+          <div class="instrumental-banner-main">
+            <span class="instrumental-badge">${escapeHtml(secTitle)}</span>
+            <span class="instrumental-desc">Инструментальная партия (без вокала) · Такт ${b0}–${b1}</span>
+          </div>
+        </div>
+      `;
+
+      if (nextLine) {
+        const nextEl = document.createElement("div");
+        nextEl.className = "songbook-line-next";
+        nextEl.innerHTML = `<span class="next-line-tag">Вступление вокала (${fmtTimeShort(nextLine.start)})</span><span>${escapeHtml(nextLine.text)}</span>`;
+        nextEl.addEventListener("click", () => seekTo(nextLine.start));
+        stageEl.appendChild(nextEl);
+      }
+
+      phraseStripEl.innerHTML = "";
+      const instSteps = sectionSteps.length ? sectionSteps : state.filteredSteps.slice(0, 16);
+      if (!instSteps.length) {
+        phraseStripEl.innerHTML = '<span style="color:var(--text-muted);font-size:12.5px;">В этой части выбранный инструмент не играет.</span>';
+      } else {
+        const frag = document.createDocumentFragment();
+        instSteps.forEach((st) => {
+          frag.appendChild(createStepChipElement(st, `Такт ${getMeasureNumber(st.time)}`));
+        });
+        phraseStripEl.appendChild(frag);
+      }
+    }
+  }
+}
+
+function updateTimelineUI() {
+  const dur = Math.max(0.01, state.duration);
+  const pct = Math.max(0, Math.min(100, (state.currentTime / dur) * 100));
+
+  const tCur = document.getElementById("timeCurrent");
+  if (tCur) tCur.textContent = fmtTime(state.currentTime);
+  const prog = document.getElementById("timelineProgress");
+  if (prog) prog.style.width = `${pct}%`;
+  const thumb = document.getElementById("timelineThumb");
+  if (thumb) thumb.style.left = `${pct}%`;
+
+  const mixCur = document.getElementById("mixerTimeCur");
+  if (mixCur) mixCur.textContent = fmtTimeShort(state.currentTime);
+  const mixSeek = document.getElementById("mixerSeek");
+  if (mixSeek && document.activeElement !== mixSeek) {
+    mixSeek.value = state.currentTime;
+  }
+
+  const loopEl = document.getElementById("loopRegion");
+  const clearBtn = document.getElementById("btnClearLoop");
+  const loopSecBtn = document.getElementById("btnLoopSection");
+  const loopSecTxt = document.getElementById("btnLoopSectionText");
+
+  const hasValidLoop = state.loopA !== null && state.loopB !== null && state.loopB > state.loopA;
+  if (hasValidLoop) {
+    if (loopEl) {
+      loopEl.classList.remove("hidden");
+      loopEl.style.left = `${(state.loopA / dur) * 100}%`;
+      loopEl.style.width = `${((state.loopB - state.loopA) / dur) * 100}%`;
+    }
+    clearBtn?.classList.remove("hidden");
+    loopSecBtn?.classList.add("btn-accent-active");
+    if (loopSecTxt) {
+      loopSecTxt.textContent = state.loopLabel ? `Повтор: ${state.loopLabel}` : "Повтор активен";
+    }
+  } else {
+    loopEl?.classList.add("hidden");
+    clearBtn?.classList.add("hidden");
+    loopSecBtn?.classList.remove("btn-accent-active");
+    if (loopSecTxt) {
+      loopSecTxt.textContent = "Зациклить часть";
+    }
+  }
+
+  const btnA = document.getElementById("btnSetLoopA");
+  const btnB = document.getElementById("btnSetLoopB");
+  if (btnA) btnA.textContent = state.loopA !== null ? `От: ${fmtTimeShort(state.loopA)}` : "От: —";
+  if (btnB) btnB.textContent = state.loopB !== null ? `До: ${fmtTimeShort(state.loopB)}` : "До: —";
 }
 
 let _lastReadoutKey = "";
@@ -3938,7 +4171,6 @@ function renderLoop(now) {
     const pureSynth = isPureSynthMode();
 
     if (!pureSynth) {
-      // Strictly Web Audio hardware clock — NEVER falls back to synth notes!
       if (audioEngine.isPlaying) {
         state.currentTime = audioEngine.getCurrentTime();
         if (state.duration > 0 && state.currentTime >= state.duration - 0.02) {
@@ -3946,7 +4178,6 @@ function renderLoop(now) {
         }
       }
     } else {
-      // Pure synth mode ONLY (when user explicitly selected "Чистый синтезатор нот")
       const dt = Math.min(0.1, (now - (state._lastRafTs || now)) / 1000) * state.speed;
       state.currentTime += dt;
       const notes = getFilteredNotes();
@@ -3962,13 +4193,13 @@ function renderLoop(now) {
     }
     state._lastRafTs = now;
 
-    // A-B Loop check
     if (state.isPlaying && state.loopA !== null && state.loopB !== null && state.currentTime >= state.loopB) {
       seekTo(state.loopA);
     }
 
     const prevStep = state.currentStepIndex;
     syncStepIndexToTime(state.currentTime);
+    updateSongbookAndSectionUI(false);
     if (prevStep !== state.currentStepIndex) {
       highlightActiveStepChip();
     }
@@ -3986,7 +4217,9 @@ function renderLoop(now) {
     drawScrollingTablature();
   }
 
-  const key = `${state.instrument}:${state.effectiveCapo}:${state.fretLabelMode}:${state.currentStepIndex}:${activeNotes.map((n) => `${n.midi}@${n.string ?? ""}:${n.fret ?? ""}`).join(",")}:${state.notation}`;
+  const key = `${state.instrument}:${state.effectiveCapo}:${state.fretLabelMode}:${state.currentStepIndex}:${activeNotes
+    .map((n) => `${n.midi}@${n.string ?? ""}:${n.fret ?? ""}`)
+    .join(",")}:${state.notation}`;
   if (key !== _lastReadoutKey) {
     _lastReadoutKey = key;
     updateLiveReadout();
@@ -3995,7 +4228,100 @@ function renderLoop(now) {
   requestAnimationFrame(renderLoop);
 }
 
-// ---------------- ASCII Tablature (.txt) Generator & Export ----------------
+// ---------------- Lyrics Manual Editor & Vocal Sync Modal ----------------
+function openLyricsModal() {
+  const modal = document.getElementById("lyricsModal");
+  const ta = document.getElementById("lyricsTextarea");
+  if (!modal || !ta) return;
+
+  if (state.lyrics && state.lyrics.raw_text) {
+    ta.value = state.lyrics.raw_text;
+  } else if (state.lyrics && Array.isArray(state.lyrics.lines) && state.lyrics.lines.length) {
+    ta.value = state.lyrics.lines.map((l) => l.text).join("\n");
+  } else {
+    ta.value = "";
+  }
+  modal.classList.remove("hidden");
+  ta.focus();
+}
+
+function closeLyricsModal() {
+  document.getElementById("lyricsModal")?.classList.add("hidden");
+}
+
+async function saveLyricsFromModal() {
+  if (!state.currentProjectId) return;
+  const ta = document.getElementById("lyricsTextarea");
+  const btn = document.getElementById("btnSaveLyrics");
+  if (!ta || !btn) return;
+
+  const prevTxt = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Синхронизация...";
+
+  try {
+    const res = await fetch(`/api/projects/${encodeURIComponent(state.currentProjectId)}/lyrics`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: ta.value }),
+    });
+    if (!res.ok) {
+      const errTxt = await res.text();
+      throw new Error(errTxt || `HTTP ${res.status}`);
+    }
+    const data = await res.json();
+    state.lyrics = data.lyrics || null;
+    rebuildEffectiveSections();
+    renderSongMap();
+    renderStepStrip();
+    updateSongbookAndSectionUI(true);
+    closeLyricsModal();
+    showToast("Текст песни синхронизирован с вокалом", "success");
+  } catch (err) {
+    showToast("Ошибка синхронизации текста: " + err.message, "error");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = prevTxt;
+  }
+}
+
+async function reRecognizeLyricsFromModal() {
+  if (!state.currentProjectId) return;
+  const btn = document.getElementById("btnReRecognizeLyrics");
+  const ta = document.getElementById("lyricsTextarea");
+  if (!btn) return;
+
+  const prevTxt = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Распознавание вокала...";
+
+  try {
+    const res = await fetch(`/api/projects/${encodeURIComponent(state.currentProjectId)}/lyrics/recognize`, {
+      method: "POST",
+    });
+    if (!res.ok) {
+      const errTxt = await res.text();
+      throw new Error(errTxt || `HTTP ${res.status}`);
+    }
+    const data = await res.json();
+    state.lyrics = data.lyrics || null;
+    if (ta && state.lyrics) {
+      ta.value = state.lyrics.raw_text || "";
+    }
+    rebuildEffectiveSections();
+    renderSongMap();
+    renderStepStrip();
+    updateSongbookAndSectionUI(true);
+    showToast("Вокал распознан заново", "success");
+  } catch (err) {
+    showToast("Ошибка распознавания: " + err.message, "error");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = prevTxt;
+  }
+}
+
+// ---------------- ASCII Tablature (.txt) Export ----------------
 function generateAsciiTabText() {
   const inst = state.instrument;
   if (inst === "piano") return "";
@@ -4003,13 +4329,12 @@ function generateAsciiTabText() {
   const steps = state.filteredSteps;
   const p = state.project;
   const anyScore = state.score || state.scores.piano || state.scores.guitar || state.scores.bass;
-  const bpm = (anyScore && anyScore.bpm) ? Math.round(anyScore.bpm) : 100;
+  const bpm = anyScore && anyScore.bpm ? Math.round(anyScore.bpm) : 100;
   const keySig = anyScore && anyScore.key_signature
-    ? formatShiftedKey(anyScore.key_signature, state.transpose, false)
+    ? formatShiftedKey(anyScore.key_signature, state.transpose, "full")
     : "—";
   const cap = inst === "guitar" ? state.effectiveCapo : 0;
 
-  // Standard ASCII tab order: string 1 (thinnest) top -> string 6/4 (thickest) bottom
   const tabStrings = [...spec.tuning].sort((a, b) => a.string - b.string);
   const tuningLabel = [...spec.tuning]
     .sort((a, b) => b.string - a.string)
@@ -4036,12 +4361,11 @@ function generateAsciiTabText() {
 
   const beatSec = 60 / Math.max(40, bpm);
   const barSec = beatSec * 4;
-  const slotsPerBar = 16; // 16th-note resolution
+  const slotsPerBar = 16;
   const slotSec = barSec / slotsPerBar;
   const lastTime = steps[steps.length - 1].end || state.duration || 10;
   const totalBars = Math.max(1, Math.ceil(lastTime / barSec));
 
-  // Bucket steps into (barIdx, slotIdx)
   const grid = Array.from({ length: totalBars }, () =>
     Array.from({ length: slotsPerBar }, () => null)
   );
@@ -4049,7 +4373,6 @@ function generateAsciiTabText() {
   for (const stp of steps) {
     const bIdx = Math.min(totalBars - 1, Math.max(0, Math.floor(stp.time / barSec)));
     let sIdx = Math.min(slotsPerBar - 1, Math.max(0, Math.round((stp.time - bIdx * barSec) / slotSec)));
-    // Avoid overwriting an occupied slot in the same bar if possible
     if (grid[bIdx][sIdx] && sIdx + 1 < slotsPerBar && !grid[bIdx][sIdx + 1]) {
       sIdx += 1;
     }
@@ -4061,7 +4384,6 @@ function generateAsciiTabText() {
   const barsPerRow = 4;
   for (let rowStart = 0; rowStart < totalBars; rowStart += barsPerRow) {
     const rowEnd = Math.min(totalBars, rowStart + barsPerRow);
-    // Skip completely empty 4-bar blocks (e.g. silent intro) with a compact rest annotation
     let hasAnyInRow = false;
     for (let b = rowStart; b < rowEnd; b++) {
       if (grid[b].some((cell) => cell !== null)) {
@@ -4087,14 +4409,13 @@ function generateAsciiTabText() {
         const cellTokens = new Map();
         if (stp) {
           for (const n of stp.notes) {
-            const techPrefix = n.technique === "hammer" ? "h" : (n.technique === "pull" ? "p" : (n.technique === "slide" ? "/" : ""));
+            const techPrefix = n.technique === "hammer" ? "h" : n.technique === "pull" ? "p" : n.technique === "slide" ? "/" : "";
             const tok = `${techPrefix}${n.fret}`;
             cellTokens.set(n.string, tok);
             if (tok.length + 1 > colWidth) colWidth = tok.length + 1;
           }
         }
 
-        // Chord name above column
         let chToken = "";
         if (stp && stp.chord && stp.chord !== "—" && (stp.notes.length >= 2 || inst === "bass") && stp.chord !== lastBarChord) {
           chToken = stp.chord;
@@ -4115,7 +4436,7 @@ function generateAsciiTabText() {
         });
       }
 
-      const barLen = rowStrLines[0].length - (chordHeader.length);
+      const barLen = rowStrLines[0].length - chordHeader.length;
       chordHeader += barChordLine.slice(0, Math.max(0, barLen)).padEnd(Math.max(0, barLen), " ") + " ";
       tabStrings.forEach((_s, sRowIdx) => {
         rowStrLines[sRowIdx] += "|";
@@ -4146,7 +4467,7 @@ function downloadAsciiTab() {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1500);
-  showToast("ASCII-табулатура (.txt) сохранена!", "success");
+  showToast("Табулатура (.txt) сохранена", "success");
 }
 
 function setCapoMode(val) {
@@ -4155,12 +4476,14 @@ function setCapoMode(val) {
   if (sel) sel.value = state.capoMode;
   syncEffectiveCapo();
   state._notesCacheKey = "";
+  state._songbookRenderKey = "";
   state.waitPressedMidis.clear();
   buildFretboardSVG(true);
   rebuildFilteredSteps();
   syncStepIndexToTime(state.currentTime);
   updateTrainerHeader();
   renderStepStrip();
+  updateSongbookAndSectionUI(true);
   updateLiveReadout();
   updateWaitPills();
 }
@@ -4182,7 +4505,7 @@ async function triggerInstrumentTranscription(instrument = "all") {
     }
     const data = await res.json();
     startJobPolling(data.job.job_id, state.project.title, state.currentProjectId);
-    showToast("Запущено распознавание партий...", "success");
+    showToast("Запущено распознавание партий", "success");
   } catch (err) {
     showToast("Ошибка: " + err.message, "error");
   }
@@ -4191,6 +4514,7 @@ async function triggerInstrumentTranscription(instrument = "all") {
 // ---------------- Stem Mixer UI ----------------
 function renderMixerList() {
   const list = document.getElementById("stemsList");
+  if (!list) return;
   list.innerHTML = "";
   const p = state.project;
   if (!p) return;
@@ -4198,37 +4522,42 @@ function renderMixerList() {
   const stems = p.stems || {};
   const keys = Object.keys(stems);
   if (!keys.length) {
-    list.innerHTML = '<div style="color:var(--text-muted);padding:12px;">Дорожки ещё не разделены. Выберите модель ниже и запустите разделение.</div>';
+    list.innerHTML = '<div style="color:var(--text-muted);padding:12px;">Дорожки ещё не разделены. Выберите модель и запустите разделение.</div>';
     return;
   }
 
-  // Order stems logically
   const order = ["piano", "vocals", "drums", "bass", "guitar", "other", "instrumental"];
   keys.sort((a, b) => (order.indexOf(a) === -1 ? 99 : order.indexOf(a)) - (order.indexOf(b) === -1 ? 99 : order.indexOf(b)));
 
   keys.forEach((key) => {
     const info = stems[key];
-    const meta = STEM_META[key] || { label: key, icon: "🎚️" };
+    const meta = STEM_META[key] || { label: key, color: "#8b929e" };
     const ms = state.mixerState[key] || { volume: 1.0, muted: false, solo: false };
     const effT = getEffectiveStemTranspose(key);
     const q = effT !== 0 ? `?transpose=${effT}` : "";
     const wavHref = effT !== 0 ? `${info.url}${info.url.includes("?") ? "&" : "?"}transpose=${effT}` : info.url;
     const trBadge = effT !== 0
-      ? `<span class="badge badge-blue">${effT > 0 ? "+" : ""}${effT} пт</span>`
-      : (key === "drums" && state.transpose !== 0 ? '<span class="badge">ориг.</span>' : "");
+      ? `<span class="badge badge-accent">${effT > 0 ? "+" : ""}${effT} пт</span>`
+      : key === "drums" && state.transpose !== 0
+      ? '<span class="badge">ориг.</span>'
+      : "";
 
     const row = document.createElement("div");
     row.className = `stem-row ${ms.solo ? "soloed" : ""} ${ms.muted ? "muted" : ""}`;
     row.innerHTML = `
-      <div class="stem-name"><span>${meta.icon}</span><span>${escapeHtml(meta.label)}</span>${trBadge}</div>
+      <div class="stem-name">
+        <span class="stem-dot" style="background:${meta.color}"></span>
+        <span>${escapeHtml(meta.label)}</span>
+        ${trBadge}
+      </div>
       <div class="stem-buttons">
-        <button class="btn-ms ${ms.muted ? "active-m" : ""}" data-action="mute" title="Выключить дорожку (Mute)">M</button>
-        <button class="btn-ms ${ms.solo ? "active-s" : ""}" data-action="solo" title="Слушать только эту дорожку (Solo)">S</button>
+        <button class="btn-ms ${ms.muted ? "active-m" : ""}" type="button" data-action="mute" title="Выключить дорожку (Mute)">M</button>
+        <button class="btn-ms ${ms.solo ? "active-s" : ""}" type="button" data-action="solo" title="Слушать только эту дорожку (Solo)">S</button>
       </div>
       <input type="range" class="stem-volume" min="0" max="1" step="0.01" value="${ms.volume}" />
       <span class="mono stem-pct">${Math.round(ms.volume * 100)}%</span>
       <div class="stem-downloads">
-        <a class="btn btn-secondary btn-xs" href="${wavHref}" download>⬇ WAV</a>
+        <a class="btn btn-secondary btn-xs" href="${wavHref}" download>WAV</a>
         <a class="btn btn-ghost btn-xs" href="/api/projects/${encodeURIComponent(p.id)}/stems/${encodeURIComponent(key)}/mp3${q}" download>MP3</a>
       </div>
     `;
@@ -4265,7 +4594,7 @@ async function uploadAndSeparate() {
 
   const btn = document.getElementById("btnStartSeparate");
   btn.disabled = true;
-  btn.textContent = "⏳ Загрузка файла...";
+  btn.textContent = "Загрузка файла...";
 
   try {
     const fd = new FormData();
@@ -4279,9 +4608,8 @@ async function uploadAndSeparate() {
       throw new Error(txt || `HTTP ${res.status}`);
     }
     const data = await res.json();
-    showToast("Файл загружен! Начинается чистое разделение дорожек...", "success");
+    showToast("Файл загружен, начинается разделение дорожек", "success");
 
-    // Refresh project list & poll job
     const projectsData = await apiGet("/api/projects");
     state.projects = projectsData.projects || [];
     populateProjectSelectors();
@@ -4289,14 +4617,14 @@ async function uploadAndSeparate() {
     startJobPolling(data.job.job_id, data.project.title, data.project.id);
 
     state.selectedFile = null;
-    document.getElementById("selectedFileName").classList.add("hidden");
+    document.getElementById("selectedFileName")?.classList.add("hidden");
     document.getElementById("fileInput").value = "";
   } catch (err) {
     console.error(err);
     showToast("Ошибка загрузки: " + err.message, "error");
   } finally {
     btn.disabled = !state.selectedFile;
-    btn.textContent = "✨ Разделить на чистые дорожки";
+    btn.textContent = "Разделить на 6 дорожек";
   }
 }
 
@@ -4319,7 +4647,7 @@ function startJobPolling(jobId, title, projectIdToLoad = null) {
         clearInterval(state.jobPollTimer);
         state.jobPollTimer = null;
         banner.classList.add("hidden");
-        showToast("Готово! Дорожки разделены и ноты готовы.", "success");
+        showToast("Обработка завершена", "success");
         const projectsData = await apiGet("/api/projects");
         state.projects = projectsData.projects || [];
         populateProjectSelectors();
@@ -4339,18 +4667,19 @@ function startJobPolling(jobId, title, projectIdToLoad = null) {
   state.jobPollTimer = setInterval(poll, 1400);
 }
 
-// ---------------- Loop Controls ----------------
+// ---------------- Loop Controls & Web MIDI ----------------
 function clearLoop() {
   state.loopA = null;
   state.loopB = null;
+  state.loopLabel = "";
   updateTimelineUI();
 }
 
-// ---------------- Web MIDI Support ----------------
 function initWebMIDI() {
   const badge = document.getElementById("midiStatus");
+  if (!badge) return;
   if (!navigator.requestMIDIAccess) {
-    badge.textContent = "MIDI: не поддерживается браузером";
+    badge.textContent = "MIDI: не поддерживается";
     return;
   }
   navigator.requestMIDIAccess().then(
@@ -4370,7 +4699,7 @@ function initWebMIDI() {
             };
           });
         } else {
-          badge.textContent = "MIDI: не подключен";
+          badge.textContent = "MIDI: не подключено";
           badge.classList.remove("connected");
         }
       };
@@ -4385,7 +4714,7 @@ function initWebMIDI() {
 
 // ---------------- Event Bindings ----------------
 function bindUIEvents() {
-  // Tabs
+  // Top navigation tabs
   document.querySelectorAll(".nav-tab").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".nav-tab").forEach((b) => {
@@ -4395,7 +4724,8 @@ function bindUIEvents() {
       document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
       btn.classList.add("active");
       btn.setAttribute("aria-selected", "true");
-      document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+      document.getElementById(`tab-${btn.dataset.tab}`)?.classList.add("active");
+
       if (state.isPlaying) {
         if (isPureSynthMode()) {
           audioEngine.stop();
@@ -4408,22 +4738,42 @@ function bindUIEvents() {
       } else {
         applyAudioVolumes(false);
       }
+
       if (btn.dataset.tab === "trainer") {
         requestAnimationFrame(() => {
           if (state.instrument === "piano") applyZoomMode();
           else applyFretboardZoom();
-          renderTimelineDensity();
         });
       }
     });
   });
 
-  // Instrument switcher (Piano / Guitar / Bass)
+  // View & Tuning Settings Popover
+  const btnSettings = document.getElementById("btnViewSettings");
+  const popover = document.getElementById("viewSettingsPopover");
+  const settingsWrap = document.getElementById("viewSettingsWrap");
+  if (btnSettings && popover) {
+    btnSettings.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = popover.classList.contains("hidden");
+      popover.classList.toggle("hidden", !willOpen);
+      btnSettings.setAttribute("aria-expanded", willOpen ? "true" : "false");
+    });
+
+    document.addEventListener("pointerdown", (e) => {
+      if (!popover.classList.contains("hidden") && settingsWrap && !settingsWrap.contains(e.target)) {
+        popover.classList.add("hidden");
+        btnSettings.setAttribute("aria-expanded", "false");
+      }
+    });
+  }
+
+  // Instrument switcher
   document.querySelectorAll("#instrumentSwitcher .inst-btn").forEach((btn) => {
     btn.addEventListener("click", () => setInstrument(btn.dataset.instrument));
   });
 
-  // Fretboard contextual controls
+  // Fretboard options
   document.querySelectorAll("#fretLabelGroup .seg-btn").forEach((b) => {
     b.addEventListener("click", () => {
       document.querySelectorAll("#fretLabelGroup .seg-btn").forEach((x) => x.classList.remove("active"));
@@ -4461,7 +4811,7 @@ function bindUIEvents() {
 
   document.getElementById("btnDownloadTab")?.addEventListener("click", downloadAsciiTab);
 
-  // Interactive click & horizontal drag scrubbing on live tablature canvas
+  // Tablature click & drag scrubbing
   const tabWrap = document.getElementById("tabRollWrapper");
   if (tabWrap) {
     let tabDragging = false;
@@ -4501,21 +4851,20 @@ function bindUIEvents() {
     });
   }
 
-  document.getElementById("btnOpenUpload").addEventListener("click", () => {
-    document.querySelector('.nav-tab[data-tab="stems"]').click();
-    document.getElementById("fileInput").click();
+  document.getElementById("btnOpenUpload")?.addEventListener("click", () => {
+    document.querySelector('.nav-tab[data-tab="stems"]')?.click();
+    document.getElementById("fileInput")?.click();
   });
 
-  document.getElementById("btnOpenInTrainer").addEventListener("click", () => {
-    document.querySelector('.nav-tab[data-tab="trainer"]').click();
+  document.getElementById("btnOpenInTrainer")?.addEventListener("click", () => {
+    document.querySelector('.nav-tab[data-tab="trainer"]')?.click();
   });
 
-  document.getElementById("projectSelect").addEventListener("change", (e) => {
+  document.getElementById("projectSelect")?.addEventListener("change", (e) => {
     loadProject(e.target.value);
   });
 
-  // Trainer controls
-  document.getElementById("audioSourceSelect").addEventListener("change", (e) => {
+  document.getElementById("audioSourceSelect")?.addEventListener("change", (e) => {
     state.audioSource = e.target.value;
     if (state.isPlaying) {
       if (isPureSynthMode()) {
@@ -4532,7 +4881,7 @@ function bindUIEvents() {
     }
   });
 
-  // Transposition controls (Trainer + Mixer synchronized)
+  // Transposition controls
   document.getElementById("btnTransposeDown")?.addEventListener("click", () => setTranspose(state.transpose - 1));
   document.getElementById("btnTransposeUp")?.addEventListener("click", () => setTranspose(state.transpose + 1));
   document.getElementById("btnTransposeReset")?.addEventListener("click", () => setTranspose(0));
@@ -4559,11 +4908,13 @@ function bindUIEvents() {
       document.querySelectorAll("#handFilterGroup .seg-btn").forEach((x) => x.classList.remove("active"));
       b.classList.add("active");
       state.handFilter = b.dataset.hand;
+      state._notesCacheKey = "";
+      state._songbookRenderKey = "";
       rebuildFilteredSteps();
       updateTrainerHeader();
-      renderTimelineDensity();
       renderStepStrip();
       syncStepIndexToTime(state.currentTime);
+      updateSongbookAndSectionUI(true);
       updateLiveReadout();
       updateWaitPills();
     });
@@ -4574,9 +4925,11 @@ function bindUIEvents() {
       document.querySelectorAll("#notationGroup .seg-btn").forEach((x) => x.classList.remove("active"));
       b.classList.add("active");
       state.notation = b.dataset.notation;
+      state._songbookRenderKey = "";
       if (state.instrument !== "piano") buildFretboardSVG(true);
       rebuildFilteredSteps();
       renderStepStrip();
+      updateSongbookAndSectionUI(true);
       updateLiveReadout();
       updateWaitPills();
     });
@@ -4595,86 +4948,144 @@ function bindUIEvents() {
     b.addEventListener("click", () => setLearningMode(b.dataset.mode));
   });
 
-  document.getElementById("toggleSynthAssist").addEventListener("change", (e) => {
+  document.getElementById("toggleSynthAssist")?.addEventListener("change", (e) => {
     state.synthAssist = e.target.checked;
   });
-  document.getElementById("toggleNextPreview").addEventListener("change", (e) => {
+  document.getElementById("toggleNextPreview")?.addEventListener("change", (e) => {
     state.showNextPreview = e.target.checked;
   });
 
   // Playback buttons
-  document.getElementById("btnPlayPause").addEventListener("click", togglePlayback);
-  document.getElementById("btnMixerPlay").addEventListener("click", togglePlayback);
-  document.getElementById("btnRestart").addEventListener("click", () => {
+  document.getElementById("btnPlayPause")?.addEventListener("click", togglePlayback);
+  document.getElementById("btnMixerPlay")?.addEventListener("click", togglePlayback);
+  document.getElementById("btnRestart")?.addEventListener("click", () => {
     if (state.learningMode === "play") seekTo(0);
     else goToStep(0, true);
   });
-  document.getElementById("btnPrevStep").addEventListener("click", () => {
+  document.getElementById("btnPrevStep")?.addEventListener("click", () => {
     if (state.learningMode === "play") setLearningMode("step");
     goToStep(state.currentStepIndex - 1, true);
   });
-  document.getElementById("btnNextStep").addEventListener("click", () => {
+  document.getElementById("btnNextStep")?.addEventListener("click", () => {
     if (state.learningMode === "play") setLearningMode("step");
     goToStep(state.currentStepIndex + 1, true);
   });
-  document.getElementById("btnReplayStep").addEventListener("click", playCurrentStepAudio);
-  document.getElementById("btnAutoStep").addEventListener("click", toggleAutoStep);
+  document.getElementById("btnReplayStep")?.addEventListener("click", playCurrentStepAudio);
+  document.getElementById("btnAutoStep")?.addEventListener("click", toggleAutoStep);
 
   // Speed presets & slider
   document.querySelectorAll(".speed-btn").forEach((b) => {
     b.addEventListener("click", () => setPlaybackSpeed(parseFloat(b.dataset.speed)));
   });
-  document.getElementById("speedSlider").addEventListener("input", (e) => {
+  document.getElementById("speedSlider")?.addEventListener("input", (e) => {
     setPlaybackSpeed(parseFloat(e.target.value));
   });
-  document.getElementById("mixerSpeed").addEventListener("change", (e) => {
+  document.getElementById("mixerSpeed")?.addEventListener("change", (e) => {
     setPlaybackSpeed(parseFloat(e.target.value));
   });
 
-  // Timeline scrubbing
+  // Song Map scrubbing + double-click section looping
   const track = document.getElementById("timelineTrack");
-  let scrubbing = false;
-  const scrubAt = (clientX) => {
-    const rect = track.getBoundingClientRect();
-    const frac = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-    seekTo(frac * state.duration);
-  };
-  track.addEventListener("pointerdown", (e) => {
-    scrubbing = true;
-    track.setPointerCapture(e.pointerId);
-    scrubAt(e.clientX);
-  });
-  track.addEventListener("pointermove", (e) => {
-    if (scrubbing) scrubAt(e.clientX);
-  });
-  track.addEventListener("pointerup", () => { scrubbing = false; });
+  if (track) {
+    let pointerDown = false;
+    let captured = false;
+    let downX = 0;
 
-  document.getElementById("mixerSeek").addEventListener("input", (e) => {
+    const timeAtClientX = (clientX) => {
+      const rect = track.getBoundingClientRect();
+      const frac = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+      return frac * state.duration;
+    };
+
+    track.addEventListener("pointerdown", (e) => {
+      pointerDown = true;
+      captured = false;
+      downX = e.clientX;
+      seekTo(timeAtClientX(e.clientX));
+    });
+    track.addEventListener("pointermove", (e) => {
+      if (!pointerDown) return;
+      if (!captured && Math.abs(e.clientX - downX) > 4) {
+        captured = true;
+        try {
+          track.setPointerCapture(e.pointerId);
+        } catch {}
+      }
+      if (captured) {
+        seekTo(timeAtClientX(e.clientX));
+      }
+    });
+    track.addEventListener("pointerup", () => {
+      pointerDown = false;
+      captured = false;
+    });
+    track.addEventListener("dblclick", (e) => {
+      const clickT = timeAtClientX(e.clientX);
+      const { section } = getActiveSectionInfo(clickT);
+      if (section) {
+        toggleSectionLoop(section);
+      }
+    });
+  }
+
+  document.getElementById("mixerSeek")?.addEventListener("input", (e) => {
     seekTo(parseFloat(e.target.value));
   });
 
-  // Loop buttons
-  document.getElementById("btnSetLoopA").addEventListener("click", () => {
+  // Loop controls: "Зациклить часть" + manual От..До
+  document.getElementById("btnLoopSection")?.addEventListener("click", () => {
+    const { section } = getActiveSectionInfo(state.currentTime);
+    if (section) {
+      toggleSectionLoop(section);
+    } else {
+      const { barSec } = getBpmAndBarSec();
+      state.loopA = state.currentTime;
+      state.loopB = Math.min(state.duration, state.currentTime + barSec * 4);
+      state.loopLabel = "4 такта";
+      updateTimelineUI();
+    }
+  });
+
+  document.getElementById("btnSetLoopA")?.addEventListener("click", () => {
     state.loopA = state.currentTime;
+    state.loopLabel = "";
     if (state.loopB !== null && state.loopB <= state.loopA) state.loopB = null;
     updateTimelineUI();
   });
-  document.getElementById("btnSetLoopB").addEventListener("click", () => {
+
+  document.getElementById("btnSetLoopB")?.addEventListener("click", () => {
     state.loopB = state.currentTime;
-    if (state.loopA === null || state.loopA >= state.loopB) state.loopA = Math.max(0, state.loopB - 8);
+    state.loopLabel = "";
+    if (state.loopA === null || state.loopA >= state.loopB) {
+      state.loopA = Math.max(0, state.loopB - 8);
+    }
     updateTimelineUI();
   });
-  document.getElementById("btnLoop4Steps").addEventListener("click", () => {
-    const stA = state.filteredSteps[state.currentStepIndex];
-    const stB = state.filteredSteps[Math.min(state.filteredSteps.length - 1, state.currentStepIndex + 8)];
-    if (stA && stB) {
-      state.loopA = stA.time;
-      state.loopB = Math.max(stB.end, stB.time + 0.6);
-      updateTimelineUI();
-      showToast("Цикл установлен на 8 шагов", "success");
-    }
+
+  document.getElementById("btnClearLoop")?.addEventListener("click", clearLoop);
+
+  // Songbook display mode switcher ("По строкам со словами" / "Все шаги подряд")
+  document.querySelectorAll("#songbookViewGroup .seg-btn").forEach((b) => {
+    b.addEventListener("click", () => {
+      document.querySelectorAll("#songbookViewGroup .seg-btn").forEach((x) => x.classList.remove("active"));
+      b.classList.add("active");
+      state.songbookView = b.dataset.songbookView;
+      const isLyrics = state.songbookView === "lyrics";
+      document.getElementById("lyricsSongbookView")?.classList.toggle("hidden", !isLyrics);
+      document.getElementById("allStepsView")?.classList.toggle("hidden", isLyrics);
+      highlightActiveStepChip();
+    });
   });
-  document.getElementById("btnClearLoop").addEventListener("click", clearLoop);
+
+  // Lyrics editor modal
+  document.getElementById("btnOpenLyricsModal")?.addEventListener("click", openLyricsModal);
+  document.getElementById("btnCloseLyricsModal")?.addEventListener("click", closeLyricsModal);
+  document.getElementById("btnCancelLyrics")?.addEventListener("click", closeLyricsModal);
+  document.getElementById("btnSaveLyrics")?.addEventListener("click", saveLyricsFromModal);
+  document.getElementById("btnReRecognizeLyrics")?.addEventListener("click", reRecognizeLyricsFromModal);
+  document.getElementById("lyricsModal")?.addEventListener("click", (e) => {
+    if (e.target.id === "lyricsModal") closeLyricsModal();
+  });
 
   // Upload & Dropzone
   const dropZone = document.getElementById("dropZone");
@@ -4683,26 +5094,32 @@ function bindUIEvents() {
     if (!file) return;
     state.selectedFile = file;
     const badge = document.getElementById("selectedFileName");
-    badge.textContent = `📎 ${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} МБ)`;
-    badge.classList.remove("hidden");
-    document.getElementById("btnStartSeparate").disabled = false;
+    if (badge) {
+      badge.textContent = `${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} МБ)`;
+      badge.classList.remove("hidden");
+    }
+    const startBtn = document.getElementById("btnStartSeparate");
+    if (startBtn) startBtn.disabled = false;
   };
 
-  dropZone.addEventListener("click", () => fileInput.click());
-  fileInput.addEventListener("change", () => selectFile(fileInput.files[0]));
-  dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("dragover"); });
-  dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
-  dropZone.addEventListener("drop", (e) => {
+  dropZone?.addEventListener("click", () => fileInput?.click());
+  fileInput?.addEventListener("change", () => selectFile(fileInput.files[0]));
+  dropZone?.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    dropZone.classList.add("dragover");
+  });
+  dropZone?.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+  dropZone?.addEventListener("drop", (e) => {
     e.preventDefault();
     dropZone.classList.remove("dragover");
     if (e.dataTransfer.files.length) selectFile(e.dataTransfer.files[0]);
   });
 
-  document.getElementById("modelSelect").addEventListener("change", updateModelDescription);
-  document.getElementById("btnStartSeparate").addEventListener("click", uploadAndSeparate);
+  document.getElementById("modelSelect")?.addEventListener("change", updateModelDescription);
+  document.getElementById("btnStartSeparate")?.addEventListener("click", uploadAndSeparate);
 
   // Reprocess / Retranscribe
-  document.getElementById("btnReprocessStems").addEventListener("click", async () => {
+  document.getElementById("btnReprocessStems")?.addEventListener("click", async () => {
     if (!state.currentProjectId) return;
     const model = document.getElementById("reprocessModelSelect").value;
     try {
@@ -4713,18 +5130,24 @@ function bindUIEvents() {
       });
       const data = await res.json();
       startJobPolling(data.job.job_id, state.project.title, state.currentProjectId);
-      showToast("Запущено повторное разделение...", "success");
+      showToast("Запущено повторное разделение", "success");
     } catch (err) {
       showToast("Ошибка: " + err.message, "error");
     }
   });
 
-  document.getElementById("btnRetranscribe").addEventListener("click", () => {
+  document.getElementById("btnRetranscribe")?.addEventListener("click", () => {
     triggerInstrumentTranscription("all");
   });
 
   // Keyboard shortcuts
   window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      closeLyricsModal();
+      document.getElementById("viewSettingsPopover")?.classList.add("hidden");
+      document.getElementById("btnViewSettings")?.setAttribute("aria-expanded", "false");
+      return;
+    }
     if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || e.target.tagName === "TEXTAREA") return;
     if (e.code === "Space") {
       e.preventDefault();
@@ -4751,10 +5174,6 @@ function bindUIEvents() {
       e.preventDefault();
       setTranspose(state.transpose + 1);
     }
-  });
-
-  window.addEventListener("resize", () => {
-    renderTimelineDensity();
   });
 }
 

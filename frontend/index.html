@@ -3,51 +3,68 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>StemPiano Studio — 6-дорожечное разделение и тренажёр Пианино · Гитары · Бас-гитары</title>
+  <title>StemPiano Studio — Тренажёр Пианино · Гитары · Баса</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=5" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css?v=6" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- Top Header -->
+    <!-- Minimal Studio Topbar -->
     <header class="topbar">
       <div class="brand">
         <div class="brand-logo" aria-hidden="true">
-          <svg viewBox="0 0 28 28" fill="none">
-            <rect x="2" y="4" width="24" height="20" rx="4" stroke="currentColor" stroke-width="2"/>
-            <line x1="8" y1="4" x2="8" y2="24" stroke="currentColor" stroke-width="1.5" opacity="0.5"/>
-            <line x1="14" y1="4" x2="14" y2="24" stroke="currentColor" stroke-width="1.5" opacity="0.5"/>
-            <line x1="20" y1="4" x2="20" y2="24" stroke="currentColor" stroke-width="1.5" opacity="0.5"/>
-            <rect x="6" y="4" width="4" height="12" rx="1" fill="currentColor"/>
-            <rect x="12" y="4" width="4" height="12" rx="1" fill="currentColor"/>
-            <rect x="18" y="4" width="4" height="12" rx="1" fill="#38bdf8"/>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2.5" y="4.5" width="19" height="15" rx="2.5" />
+            <line x1="7.5" y1="4.5" x2="7.5" y2="19.5" />
+            <line x1="12" y1="4.5" x2="12" y2="19.5" />
+            <line x1="16.5" y1="4.5" x2="16.5" y2="19.5" />
+            <path d="M6.2 4.5v8h2.6v-8" fill="currentColor" stroke="none" />
+            <path d="M10.7 4.5v8h2.6v-8" fill="currentColor" stroke="none" />
           </svg>
         </div>
-        <div>
-          <h1>StemPiano Studio</h1>
-          <p class="brand-sub">6-дорожечное разделение <code>BS-Roformer</code> и тренажёр Пианино · Гитары · Бас-гитары</p>
-        </div>
+        <span class="brand-title">StemPiano Studio</span>
       </div>
 
-      <nav class="nav-tabs" role="tablist">
-        <button class="nav-tab active" data-tab="trainer" role="tab" aria-selected="true">
-          <span>🎹🎸</span> Интерактивный тренажёр
+      <nav class="nav-tabs" role="tablist" aria-label="Разделы">
+        <button class="nav-tab active" data-tab="trainer" role="tab" aria-selected="true" type="button">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="5" width="18" height="14" rx="2" />
+            <line x1="8" y1="5" x2="8" y2="19" />
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="16" y1="5" x2="16" y2="19" />
+          </svg>
+          <span>Тренажёр</span>
         </button>
-        <button class="nav-tab" data-tab="stems" role="tab" aria-selected="false">
-          <span>🎛️</span> Разделение и микшер
+        <button class="nav-tab" data-tab="stems" role="tab" aria-selected="false" type="button">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="21" x2="4" y2="14" />
+            <line x1="4" y1="10" x2="4" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="12" />
+            <line x1="12" y1="8" x2="12" y2="3" />
+            <line x1="20" y1="21" x2="20" y2="16" />
+            <line x1="20" y1="12" x2="20" y2="3" />
+            <line x1="1" y1="14" x2="7" y2="14" />
+            <line x1="9" y1="8" x2="15" y2="8" />
+            <line x1="17" y1="16" x2="23" y2="16" />
+          </svg>
+          <span>Разделение и микшер</span>
         </button>
       </nav>
 
-      <div class="project-selector-wrap">
-        <label for="projectSelect" class="sr-only">Проект</label>
-        <select id="projectSelect" class="project-select" title="Выбрать трек"></select>
-        <button id="btnOpenUpload" class="btn btn-primary btn-sm">+ Загрузить аудио / видео</button>
+      <div class="topbar-actions">
+        <button id="btnOpenUpload" class="btn btn-secondary btn-sm" type="button">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+          <span>Загрузить трек</span>
+        </button>
       </div>
     </header>
 
-    <!-- Active Background Job Banner -->
+    <!-- Background Job Banner -->
     <div id="jobBanner" class="job-banner hidden">
       <div class="job-banner-info">
         <div class="spinner"></div>
@@ -64,253 +81,283 @@
       </div>
     </div>
 
-    <!-- MAIN CONTENT -->
+    <!-- MAIN WORKSPACE -->
     <main class="main-content">
 
-      <!-- ==================== TAB 1: MULTI-INSTRUMENT TRAINER ==================== -->
+      <!-- ==================== TAB 1: TRAINER ==================== -->
       <section id="tab-trainer" class="tab-panel active">
-        <!-- Instrument Switcher & Track Meta Row -->
-        <div class="trainer-top-row">
-          <div class="track-meta-block">
-            <h2 id="trainerTrackTitle">Загрузка проекта...</h2>
-            <div class="track-badges" id="trainerBadges"></div>
+
+        <!-- Single Clean Control Row -->
+        <div class="trainer-toolbar">
+          <!-- 1. Track selector + compact metadata text -->
+          <div class="toolbar-track-group">
+            <label for="projectSelect" class="sr-only">Выбор трека</label>
+            <select id="projectSelect" class="select-compact project-select" title="Выбрать трек"></select>
+            <span id="trainerTrackTitle" class="sr-only">Загрузка проекта...</span>
+            <span id="trainerMetaText" class="track-meta-inline">—</span>
           </div>
 
-          <div class="instrument-switcher" id="instrumentSwitcher" role="tablist" aria-label="Выбор инструмента">
-            <button class="inst-btn active" data-instrument="piano" type="button">
-              <span class="inst-icon">🎹</span>
-              <div class="inst-text">
-                <strong>Пианино</strong>
-                <small id="instMetaPiano">88 клавиш · 4K</small>
-              </div>
-            </button>
-            <button class="inst-btn" data-instrument="guitar" type="button">
-              <span class="inst-icon">🎸</span>
-              <div class="inst-text">
-                <strong>Гитара</strong>
-                <small id="instMetaGuitar">6 струн · Таб + Гриф</small>
-              </div>
-            </button>
-            <button class="inst-btn" data-instrument="bass" type="button">
-              <span class="inst-icon">🎸</span>
-              <div class="inst-text">
-                <strong>Бас-гитара</strong>
-                <small id="instMetaBass">4 струны · Таб + Гриф</small>
-              </div>
-            </button>
-          </div>
-        </div>
-
-        <!-- Quick Options Row -->
-        <div class="trainer-header-bar">
-          <div class="trainer-quick-controls">
-            <div class="control-group">
-              <span class="control-label">Звук:</span>
-              <select id="audioSourceSelect" class="select-compact">
-                <option value="original">Оригинал (весь микс)</option>
-                <option value="only_instrument">Только инструмент</option>
-                <option value="instrument_vocals">Инструмент + Вокал</option>
-                <option value="bass_drums">Бас + Барабаны (ритм-секция)</option>
-                <option value="backing_minus">Минус без инструмента (для практики)</option>
-                <option value="synth">Чистый синтезатор нот</option>
-                <option value="mixer">Настройки микшера</option>
-              </select>
-            </div>
-
-            <div class="control-group transpose-group">
-              <span class="control-label">Транспозиция:</span>
-              <div class="transpose-widget">
-                <button id="btnTransposeDown" class="btn-step-mini" title="Понизить на 1 полутон">−</button>
-                <select id="transposeSelect" class="select-compact select-transpose" title="Сдвиг тональности (полутоны)"></select>
-                <button id="btnTransposeUp" class="btn-step-mini" title="Повысить на 1 полутон">+</button>
-                <button id="btnTransposeReset" class="btn-step-mini btn-reset-tr hidden" title="Сбросить к оригиналу (0)">0</button>
-              </div>
-              <span id="transposeStatusBadge" class="transpose-status hidden">⏳ Аудио...</span>
-            </div>
-
-            <!-- Piano-specific controls -->
-            <div class="control-group" id="pianoHandControl">
-              <span class="control-label">Руки:</span>
-              <div class="segmented" id="handFilterGroup">
-                <button class="seg-btn active" data-hand="both">Обе</button>
-                <button class="seg-btn" data-hand="right"><span class="dot dot-right"></span>Правая</button>
-                <button class="seg-btn" data-hand="left"><span class="dot dot-left"></span>Левая</button>
-              </div>
-            </div>
-
-            <!-- Guitar/Bass-specific controls -->
-            <div class="control-group hidden" id="fretLabelControl">
-              <span class="control-label">Надписи:</span>
-              <div class="segmented" id="fretLabelGroup">
-                <button class="seg-btn active" data-fret-label="frets">Лады</button>
-                <button class="seg-btn" data-fret-label="notes">Ноты</button>
-                <button class="seg-btn" data-fret-label="fingers">Пальцы</button>
-              </div>
-            </div>
-
-            <div class="control-group hidden" id="stringOrderControl">
-              <span class="control-label">Ориентация:</span>
-              <div class="segmented" id="stringOrderGroup">
-                <button class="seg-btn active" data-string-order="tab" title="Классическая табулатура: 1-я тонкая струна сверху">Таб (1-я ↑)</button>
-                <button class="seg-btn" data-string-order="topview" title="Вид глазами гитариста сверху вниз: толстая струна сверху">Вид сверху</button>
-              </div>
-            </div>
-
-            <div class="control-group hidden" id="capoControl">
-              <span class="control-label">Каподастр:</span>
-              <select id="capoSelect" class="select-compact" title="Виртуальный каподастр (пересчитывает открытые струны и аппликатуру)">
-                <option value="0">Нет (0 лад)</option>
-                <option value="auto">Авто-подсказка</option>
-                <option value="1">1 лад</option>
-                <option value="2">2 лад</option>
-                <option value="3">3 лад</option>
-                <option value="4">4 лад</option>
-                <option value="5">5 лад</option>
-                <option value="6">6 лад</option>
-                <option value="7">7 лад</option>
-              </select>
-            </div>
-
-            <div class="control-group">
-              <span class="control-label">Ноты:</span>
-              <div class="segmented" id="notationGroup">
-                <button class="seg-btn active" data-notation="latin">C D E</button>
-                <button class="seg-btn" data-notation="ru">До Ре Ми</button>
-              </div>
-            </div>
-
-            <div class="control-group" id="pianoZoomControl">
-              <span class="control-label">Масштаб <code>images.png</code>:</span>
-              <div class="segmented" id="zoomGroup">
-                <button class="seg-btn active" data-zoom="auto">Диапазон песни</button>
-                <button class="seg-btn" data-zoom="full">88 клавиш</button>
-                <button class="seg-btn" data-zoom="close">Крупный план</button>
-              </div>
-            </div>
-
-            <div class="control-group hidden" id="neckZoomControl">
-              <span class="control-label">Гриф:</span>
-              <div class="segmented" id="neckZoomGroup">
-                <button class="seg-btn active" data-neck-zoom="full">Весь гриф</button>
-                <button class="seg-btn" data-neck-zoom="active">Активная позиция</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Learning Mode Switcher & Live Notes HUD -->
-        <div class="hud-row">
-          <div class="mode-switcher" id="learningModeGroup">
-            <button class="mode-btn active" data-mode="play">
-              <span class="mode-icon">▶</span>
-              <div>
-                <strong>Свободный просмотр</strong>
-                <small id="modeSubPlay">Аудио + падающие ноты</small>
-              </div>
-            </button>
-            <button class="mode-btn" data-mode="step">
-              <span class="mode-icon">👣</span>
-              <div>
-                <strong>Пошаговое обучение</strong>
-                <small>Разбор шаг за шагом</small>
-              </div>
-            </button>
-            <button class="mode-btn" data-mode="wait">
-              <span class="mode-icon">🎯</span>
-              <div>
-                <strong>Тренировка (нажми)</strong>
-                <small id="modeSubWait">Ждёт нажатия клавиш</small>
-              </div>
-            </button>
+          <!-- 2. Instrument Switcher -->
+          <div class="segmented" id="instrumentSwitcher" role="tablist" aria-label="Инструмент">
+            <button class="seg-btn inst-btn active" data-instrument="piano" type="button">Пианино</button>
+            <button class="seg-btn inst-btn" data-instrument="guitar" type="button">Гитара</button>
+            <button class="seg-btn inst-btn" data-instrument="bass" type="button">Бас</button>
           </div>
 
-          <!-- Piano HUD Readout -->
-          <div class="live-readout" id="hudPiano">
-            <div class="readout-card chord-card">
-              <span class="readout-label">Аккорд</span>
-              <strong id="liveChord" class="chord-value">—</strong>
-            </div>
-            <div class="readout-card">
-              <span class="readout-label"><span class="dot dot-left"></span> Левая рука</span>
-              <div id="liveLeftNotes" class="note-pills">—</div>
-            </div>
-            <div class="readout-card">
-              <span class="readout-label"><span class="dot dot-right"></span> Правая рука</span>
-              <div id="liveRightNotes" class="note-pills">—</div>
-            </div>
-            <div class="readout-card step-card">
-              <span class="readout-label">Шаг</span>
-              <strong id="liveStepCounter" class="mono">0 / 0</strong>
-            </div>
+          <!-- 3. Learning Mode Switcher -->
+          <div class="segmented" id="learningModeGroup" role="tablist" aria-label="Режим обучения">
+            <button class="seg-btn mode-btn active" data-mode="play" type="button">Поток</button>
+            <button class="seg-btn mode-btn" data-mode="step" type="button">По шагам</button>
+            <button class="seg-btn mode-btn" data-mode="wait" type="button">Тренировка</button>
           </div>
 
-          <!-- Guitar HUD Readout (with Classic 6x5 Chord Diagram) -->
-          <div class="live-readout live-readout-guitar hidden" id="hudGuitar">
-            <div class="readout-card guitar-chord-box-card">
-              <div class="guitar-chord-meta">
-                <span class="readout-label">Аккорд / Схема</span>
-                <strong id="liveGuitarChord" class="chord-value">—</strong>
-                <span id="liveGuitarShapeTag" class="hud-sub-badge">Открытая форма</span>
+          <!-- 4. Mix Selector -->
+          <div class="toolbar-mix-group">
+            <label for="audioSourceSelect" class="control-label">Микс</label>
+            <select id="audioSourceSelect" class="select-compact">
+              <option value="original">Весь трек</option>
+              <option value="only_instrument">Только инструмент</option>
+              <option value="backing_minus">Минус (без инструмента)</option>
+              <option value="instrument_vocals">Инструмент + Вокал</option>
+              <option value="bass_drums">Бас + Барабаны</option>
+              <option value="synth">Синтезатор</option>
+              <option value="mixer">Баланс микшера</option>
+            </select>
+          </div>
+
+          <!-- 5. View & Tuning Popover Trigger -->
+          <div class="toolbar-settings-wrap" id="viewSettingsWrap">
+            <span id="transposeStatusBadge" class="status-pill hidden">Загрузка аудио...</span>
+            <span id="tuningIndicator" class="tuning-indicator hidden"></span>
+            <button id="btnViewSettings" class="btn btn-secondary btn-sm" type="button" aria-expanded="false" aria-controls="viewSettingsPopover">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="4" y1="6" x2="20" y2="6" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <line x1="4" y1="18" x2="20" y2="18" />
+                <circle cx="9" cy="6" r="2" fill="var(--bg-elev)" />
+                <circle cx="15" cy="12" r="2" fill="var(--bg-elev)" />
+                <circle cx="10" cy="18" r="2" fill="var(--bg-elev)" />
+              </svg>
+              <span>Настройки вида и строя</span>
+            </button>
+
+            <!-- Compact Settings Popover -->
+            <div id="viewSettingsPopover" class="settings-popover hidden" role="dialog" aria-label="Настройки вида и строя">
+              <div class="popover-section">
+                <div class="popover-title">Строй и тональность</div>
+
+                <div class="popover-row">
+                  <span class="popover-label">Транспозиция</span>
+                  <div class="transpose-widget">
+                    <button id="btnTransposeDown" class="btn-step-mini" type="button" title="Понизить на 1 полутон">−</button>
+                    <select id="transposeSelect" class="select-compact select-transpose" title="Сдвиг тональности"></select>
+                    <button id="btnTransposeUp" class="btn-step-mini" type="button" title="Повысить на 1 полутон">+</button>
+                    <button id="btnTransposeReset" class="btn-step-mini btn-reset-tr hidden" type="button" title="Сбросить к 0">0</button>
+                  </div>
+                </div>
+
+                <div class="popover-row hidden" id="capoControl">
+                  <span class="popover-label">Каподастр</span>
+                  <select id="capoSelect" class="select-compact">
+                    <option value="0">Нет (0 лад)</option>
+                    <option value="auto">Авто-подбор</option>
+                    <option value="1">1 лад</option>
+                    <option value="2">2 лад</option>
+                    <option value="3">3 лад</option>
+                    <option value="4">4 лад</option>
+                    <option value="5">5 лад</option>
+                    <option value="6">6 лад</option>
+                    <option value="7">7 лад</option>
+                  </select>
+                </div>
               </div>
-              <svg id="guitarChordDiagramSvg" class="chord-diagram-svg" viewBox="0 0 116 124" aria-label="Схема аккорда на гитаре"></svg>
-            </div>
-            <div class="readout-card">
-              <span class="readout-label">🎸 Зажатые струны и позиция руки</span>
-              <div id="liveGuitarFrets" class="note-pills">—</div>
-              <div id="liveGuitarPosition" class="hud-sub-line">Позиция: I–IV лад</div>
-            </div>
-            <div class="readout-card">
-              <span class="readout-label">💡 Подсказка каподастра и приём</span>
-              <div id="liveGuitarCapoHint" class="hud-capo-hint">—</div>
-              <div id="liveGuitarTechnique" class="hud-sub-line">Приём: —</div>
-            </div>
-            <div class="readout-card step-card">
-              <span class="readout-label">Шаг</span>
-              <strong id="liveGuitarStepCounter" class="mono">0 / 0</strong>
-            </div>
-          </div>
 
-          <!-- Bass HUD Readout -->
-          <div class="live-readout live-readout-bass hidden" id="hudBass">
-            <div class="readout-card chord-card">
-              <span class="readout-label">Басовая нота</span>
-              <strong id="liveBassNote" class="chord-value">—</strong>
-              <span id="liveBassDegree" class="hud-sub-badge">—</span>
-            </div>
-            <div class="readout-card">
-              <span class="readout-label">🎸 Струна · Лад · Палец</span>
-              <div id="liveBassFingering" class="note-pills">—</div>
-              <div id="liveBassPosition" class="hud-sub-line">Позиция: I–IV лад</div>
-            </div>
-            <div class="readout-card">
-              <span class="readout-label">⏭ Следующая нота</span>
-              <div id="liveBassNext" class="note-pills">—</div>
-              <div id="liveBassInterval" class="hud-sub-line">—</div>
-            </div>
-            <div class="readout-card step-card">
-              <span class="readout-label">Шаг</span>
-              <strong id="liveBassStepCounter" class="mono">0 / 0</strong>
+              <div class="popover-section">
+                <div class="popover-title">Отображение нот и сцены</div>
+
+                <div class="popover-row">
+                  <span class="popover-label">Обозначения нот</span>
+                  <div class="segmented" id="notationGroup">
+                    <button class="seg-btn active" data-notation="latin" type="button">C D E</button>
+                    <button class="seg-btn" data-notation="ru" type="button">До Ре Ми</button>
+                  </div>
+                </div>
+
+                <!-- Piano-only -->
+                <div class="popover-row" id="pianoHandControl">
+                  <span class="popover-label">Партия рук</span>
+                  <div class="segmented" id="handFilterGroup">
+                    <button class="seg-btn active" data-hand="both" type="button">Обе</button>
+                    <button class="seg-btn" data-hand="right" type="button">Правая</button>
+                    <button class="seg-btn" data-hand="left" type="button">Левая</button>
+                  </div>
+                </div>
+
+                <div class="popover-row" id="pianoZoomControl">
+                  <span class="popover-label">Масштаб клавиш</span>
+                  <div class="segmented" id="zoomGroup">
+                    <button class="seg-btn active" data-zoom="auto" type="button">Диапазон</button>
+                    <button class="seg-btn" data-zoom="full" type="button">88 клавиш</button>
+                    <button class="seg-btn" data-zoom="close" type="button">Крупно</button>
+                  </div>
+                </div>
+
+                <!-- Guitar/Bass-only -->
+                <div class="popover-row hidden" id="fretLabelControl">
+                  <span class="popover-label">Надписи на грифе</span>
+                  <div class="segmented" id="fretLabelGroup">
+                    <button class="seg-btn active" data-fret-label="frets" type="button">Лады</button>
+                    <button class="seg-btn" data-fret-label="notes" type="button">Ноты</button>
+                    <button class="seg-btn" data-fret-label="fingers" type="button">Пальцы</button>
+                  </div>
+                </div>
+
+                <div class="popover-row hidden" id="stringOrderControl">
+                  <span class="popover-label">Ориентация струн</span>
+                  <div class="segmented" id="stringOrderGroup">
+                    <button class="seg-btn active" data-string-order="tab" type="button">Таб (1-я сверху)</button>
+                    <button class="seg-btn" data-string-order="topview" type="button">Вид сверху</button>
+                  </div>
+                </div>
+
+                <div class="popover-row hidden" id="neckZoomControl">
+                  <span class="popover-label">Обзор грифа</span>
+                  <div class="segmented" id="neckZoomGroup">
+                    <button class="seg-btn active" data-neck-zoom="full" type="button">Весь гриф</button>
+                    <button class="seg-btn" data-neck-zoom="active" type="button">Позиция</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="popover-section">
+                <div class="popover-title">Помощь при игре и экспорт</div>
+                <label class="popover-check">
+                  <input type="checkbox" id="toggleSynthAssist" checked />
+                  <span>Подзвучка нот при клике и шаге</span>
+                </label>
+                <label class="popover-check">
+                  <input type="checkbox" id="toggleNextPreview" checked />
+                  <span>Подсказка следующего шага</span>
+                </label>
+
+                <div class="popover-footer">
+                  <span id="midiStatus" class="midi-status-text">MIDI: поиск...</span>
+                  <div class="popover-exports">
+                    <a id="btnDownloadMidi" class="btn btn-secondary btn-xs" href="#" download>Скачать MIDI</a>
+                    <button id="btnDownloadTab" class="btn btn-secondary btn-xs hidden" type="button">Скачать TAB (.txt)</button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- THE STAGE: 4K Piano (images.png) OR Real-Time Tablature + Photorealistic Fretboard -->
+        <!-- THE INSTRUMENT STAGE -->
         <div class="piano-stage-card">
+          <!-- Compact Calm Stage Header Strip (Current Chord / Notes + ? Legend) -->
+          <div class="stage-header">
+            <!-- Piano Live Strip -->
+            <div class="stage-hud" id="hudPiano">
+              <div class="hud-chord-main">
+                <span class="hud-micro-label">Аккорд</span>
+                <strong id="liveChord" class="hud-chord-symbol">—</strong>
+              </div>
+              <span class="hud-sep"></span>
+              <div class="hud-hand-group">
+                <span class="hud-hand-label"><span class="dot dot-left"></span>Левая</span>
+                <div id="liveLeftNotes" class="note-pills">—</div>
+              </div>
+              <span class="hud-sep"></span>
+              <div class="hud-hand-group">
+                <span class="hud-hand-label"><span class="dot dot-right"></span>Правая</span>
+                <div id="liveRightNotes" class="note-pills">—</div>
+              </div>
+            </div>
+
+            <!-- Guitar Live Strip (with compact mini chord grid) -->
+            <div class="stage-hud hidden" id="hudGuitar">
+              <div class="hud-guitar-chord">
+                <svg id="guitarChordDiagramSvg" class="chord-diagram-svg" viewBox="0 0 116 124" aria-label="Сетка аккорда"></svg>
+                <div class="hud-chord-main">
+                  <span id="liveGuitarShapeTag" class="hud-micro-label">Аккорд</span>
+                  <strong id="liveGuitarChord" class="hud-chord-symbol">—</strong>
+                </div>
+              </div>
+              <span class="hud-sep"></span>
+              <div class="hud-detail-stack">
+                <div id="liveGuitarFrets" class="note-pills">—</div>
+                <div class="hud-meta-inline">
+                  <span id="liveGuitarPosition">Открытая позиция</span>
+                  <span class="meta-dot">·</span>
+                  <span id="liveGuitarTechnique">Щипок</span>
+                  <span id="liveGuitarCapoHint" class="hud-capo-inline"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bass Live Strip -->
+            <div class="stage-hud hidden" id="hudBass">
+              <div class="hud-chord-main">
+                <span id="liveBassDegree" class="hud-micro-label">Бас</span>
+                <strong id="liveBassNote" class="hud-chord-symbol">—</strong>
+              </div>
+              <span class="hud-sep"></span>
+              <div class="hud-detail-stack">
+                <div id="liveBassFingering" class="note-pills">—</div>
+                <div class="hud-meta-inline">
+                  <span id="liveBassPosition">Позиция I–IV</span>
+                  <span class="meta-dot">·</span>
+                  <span>Далее:</span>
+                  <span id="liveBassNext" class="bass-next-inline">—</span>
+                  <span id="liveBassInterval" class="sr-only"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Side of Stage Header: Auto-step (in step mode), Step counter, & ? Legend Hover -->
+            <div class="stage-header-right">
+              <button id="btnAutoStep" class="btn btn-secondary btn-xs hidden" type="button" title="Автоматический переход по шагам">
+                Авто-шаг: Выкл
+              </button>
+              <span id="liveStepCounter" class="stage-step-counter mono">Шаг 0 / 0</span>
+
+              <div class="legend-help-wrap">
+                <button id="btnLegendHelp" class="btn-legend-help" type="button" aria-label="Показать легенду обозначений">?</button>
+                <div class="legend-tooltip" role="tooltip">
+                  <div class="legend-tooltip-title">Обозначения на сцене</div>
+                  <div class="legend-list" id="legendPiano">
+                    <div class="legend-row"><span class="swatch swatch-left"></span><span>Левая рука (бас и аккомпанемент)</span></div>
+                    <div class="legend-row"><span class="swatch swatch-right"></span><span>Правая рука (мелодия и аккорды)</span></div>
+                    <div class="legend-row"><span class="swatch swatch-next"></span><span>Подсказка следующего шага</span></div>
+                    <div class="legend-row"><span class="swatch swatch-hit"></span><span>Клавиша нажата</span></div>
+                  </div>
+                  <div class="legend-list hidden" id="legendFretboard">
+                    <div class="legend-row"><span class="swatch swatch-open"></span><span>Открытая струна (0 лад)</span></div>
+                    <div class="legend-row"><span class="swatch swatch-f1"></span><span>1 — указательный палец (или баррэ)</span></div>
+                    <div class="legend-row"><span class="swatch swatch-f2"></span><span>2 — средний палец</span></div>
+                    <div class="legend-row"><span class="swatch swatch-f3"></span><span>3 — безымянный палец</span></div>
+                    <div class="legend-row"><span class="swatch swatch-f4"></span><span>4 — мизинец</span></div>
+                    <div class="legend-row"><span class="swatch swatch-next"></span><span>Подсказка следующего шага</span></div>
+                    <div class="legend-row"><span class="swatch swatch-hit"></span><span>Струна / лад нажаты</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Calm Practice Mode Bar (only shown in Wait / Training mode) -->
           <div id="waitModeHint" class="wait-hint hidden">
-            <span id="waitModeHintText">🎯 Нажмите подсвеченные клавиши на <strong>images.png</strong> (или на MIDI-клавиатуре) — шаг переключится автоматически</span>
+            <span id="waitModeHintText">Нажмите подсвеченные ноты на инструменте или MIDI-клавиатуре для перехода к следующему шагу</span>
             <span id="waitProgressPills" class="wait-pills"></span>
           </div>
 
-          <!-- PIANO VIEWPORT -->
+          <!-- PIANO VIEWPORT (4K images.png) -->
           <div id="pianoViewport" class="piano-viewport">
             <div id="pianoZoomContainer" class="piano-zoom-container">
-              <!-- Falling notes canvas aligned 1:1 with images.png key x-coordinates -->
               <div class="roll-wrapper" id="rollWrapper">
                 <canvas id="pianoRollCanvas"></canvas>
                 <div class="hit-line"></div>
               </div>
-
-              <!-- Actual 4K photorealistic images.png with pixel-exact interactive SVG overlay -->
               <div class="keyboard-image-wrapper" id="keyboardImageWrapper">
                 <img id="keyboardImage" src="/assets/images.png?v=hd4k" alt="88-клавишная клавиатура рояля 4K (images.png)" draggable="false" />
                 <svg id="keyboardOverlaySvg" class="keyboard-overlay-svg" preserveAspectRatio="none"></svg>
@@ -318,119 +365,144 @@
             </div>
           </div>
 
-          <!-- GUITAR & BASS STAGE: Live Scrolling Tablature + Interactive Studio Fretboard -->
+          <!-- GUITAR & BASS STAGE -->
           <div id="fretboardStage" class="fretboard-stage hidden">
-            <!-- Prompt overlay if older project lacks guitar/bass transcription -->
             <div id="missingScoreOverlay" class="missing-score-overlay hidden">
               <div class="missing-score-box">
-                <div class="missing-score-icon">🎸</div>
-                <h3 id="missingScoreTitle">Партия гитары и баса ещё не распознана</h3>
-                <p>Нажмите кнопку ниже, чтобы нейросеть <strong>Basic Pitch ONNX + алгоритм Витерби</strong> рассчитала ноты, реальные лады и пальцы по изолированным стемам проекта.</p>
-                <button id="btnTranscribeMissing" class="btn btn-primary" type="button">✨ Распознать партию гитары и баса</button>
+                <h3 id="missingScoreTitle">Партия ещё не распознана</h3>
+                <p>Запустите расчёт нот и аппликатуры ладов по изолированным дорожкам проекта.</p>
+                <button id="btnTranscribeMissing" class="btn btn-primary" type="button">Распознать партию гитары и баса</button>
               </div>
             </div>
 
-            <!-- 60 FPS Live Horizontal Scrolling Tablature -->
-            <div class="tab-roll-wrapper" id="tabRollWrapper" title="Кликните или перетащите для перемотки по табулатуре">
+            <div class="tab-roll-wrapper" id="tabRollWrapper" title="Кликните или перетащите для перемотки">
               <canvas id="tablatureCanvas"></canvas>
             </div>
 
-            <!-- Photorealistic Interactive Fretboard (6-string Guitar / 4-string Bass) -->
             <div class="fretboard-viewport" id="fretboardViewport">
               <div class="fretboard-zoom-inner" id="fretboardZoomInner">
                 <svg id="fretboardSvg" class="fretboard-svg" xmlns="http://www.w3.org/2000/svg"></svg>
               </div>
             </div>
           </div>
-
-          <div class="stage-legend">
-            <div class="legend-items" id="legendPiano">
-              <span class="legend-item"><span class="swatch swatch-left"></span> Левая рука (бас)</span>
-              <span class="legend-item"><span class="swatch swatch-right"></span> Правая рука (мелодия)</span>
-              <span class="legend-item"><span class="swatch swatch-next"></span> Следующий шаг (подсказка)</span>
-              <span class="legend-item"><span class="swatch swatch-hit"></span> Нажато верно</span>
-            </div>
-            <div class="legend-items hidden" id="legendFretboard">
-              <span class="legend-item"><span class="swatch swatch-open"></span> Открытая струна (0)</span>
-              <span class="legend-item"><span class="swatch swatch-f1"></span> 1 указ.</span>
-              <span class="legend-item"><span class="swatch swatch-f2"></span> 2 сред.</span>
-              <span class="legend-item"><span class="swatch swatch-f3"></span> 3 безым.</span>
-              <span class="legend-item"><span class="swatch swatch-f4"></span> 4 мизин.</span>
-              <span class="legend-item"><span class="swatch swatch-barre"></span> Баррэ</span>
-              <span class="legend-item"><span class="swatch swatch-next"></span> След. шаг</span>
-              <span class="legend-item"><span class="swatch swatch-hit"></span> Нажато</span>
-            </div>
-            <div class="legend-right">
-              <span id="midiStatus" class="midi-badge">MIDI: поиск...</span>
-              <label class="toggle-inline">
-                <input type="checkbox" id="toggleSynthAssist" checked />
-                <span>Подзвучка нот при клике/шаге</span>
-              </label>
-              <label class="toggle-inline">
-                <input type="checkbox" id="toggleNextPreview" checked />
-                <span>Подсказка след. шага</span>
-              </label>
-            </div>
-          </div>
         </div>
 
-        <!-- Transport, Timeline Scrubber, Speed & Step Controls -->
-        <div class="transport-card">
-          <!-- Timeline with note density canvas + A-B loop -->
-          <div class="timeline-section">
-            <div class="timeline-header">
-              <span id="timeCurrent" class="mono">0:00.0</span>
-              <div class="loop-controls">
-                <button id="btnSetLoopA" class="btn btn-ghost btn-xs" title="Начало повтора [A]">A: —</button>
-                <button id="btnSetLoopB" class="btn btn-ghost btn-xs" title="Конец повтора [B]">B: —</button>
-                <button id="btnLoop4Steps" class="btn btn-ghost btn-xs" title="Зациклить следующие 8 шагов">↻ 8 шагов</button>
-                <button id="btnClearLoop" class="btn btn-ghost btn-xs hidden">✕ Сброс цикла</button>
+        <!-- ==================== BOTTOM PANEL: 3 CLEAR LABELED BLOCKS ==================== -->
+        <div class="bottom-panel">
+
+          <!-- BLOCK 1: Плеер и темп -->
+          <div class="bottom-row transport-bar">
+            <div class="transport-left">
+              <button id="btnRestart" class="btn btn-secondary btn-icon" type="button" title="В начало песни [Home]" aria-label="В начало">
+                <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="19 20 9 12 19 4 19 20" />
+                  <line x1="5" y1="19" x2="5" y2="5" />
+                </svg>
+              </button>
+              <button id="btnPlayPause" class="btn btn-primary btn-play" type="button" title="Старт / Пауза [Пробел]">
+                <svg id="iconPlay" class="icon-svg" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                  <polygon points="6 4 20 12 6 20 6 4" />
+                </svg>
+                <svg id="iconPause" class="icon-svg hidden" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                  <rect x="6" y="4" width="4" height="16" rx="1" />
+                  <rect x="14" y="4" width="4" height="16" rx="1" />
+                </svg>
+                <span id="btnPlayPauseLabel">Старт</span>
+              </button>
+              <button id="btnPrevStep" class="btn btn-secondary btn-sm" type="button" title="Предыдущий шаг [←]">← Пред. шаг</button>
+              <button id="btnNextStep" class="btn btn-secondary btn-sm" type="button" title="Следующий шаг [→]">След. шаг →</button>
+              <button id="btnReplayStep" class="btn btn-ghost btn-icon" type="button" title="Повторить звук текущего шага [R]" aria-label="Повторить шаг">
+                <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                </svg>
+              </button>
+              <div class="transport-time mono">
+                <span id="timeCurrent">0:00</span>
+                <span class="time-sep">/</span>
+                <span id="timeDuration">0:00</span>
               </div>
-              <span id="timeDuration" class="mono">0:00.0</span>
             </div>
-            <div id="timelineTrack" class="timeline-track">
-              <canvas id="timelineDensityCanvas"></canvas>
+
+            <div class="transport-center">
+              <button id="btnLoopSection" class="btn btn-secondary btn-sm" type="button" title="Зациклить текущую часть песни для разучивания">
+                <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="17 1 21 5 17 9" />
+                  <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+                  <polyline points="7 23 3 19 7 15" />
+                  <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+                </svg>
+                <span id="btnLoopSectionText">Зациклить часть</span>
+              </button>
+              <div class="loop-range-group">
+                <button id="btnSetLoopA" class="btn btn-ghost btn-xs" type="button" title="Установить начало повтора на текущее время">От: —</button>
+                <button id="btnSetLoopB" class="btn btn-ghost btn-xs" type="button" title="Установить конец повтора на текущее время">До: —</button>
+                <button id="btnClearLoop" class="btn btn-ghost btn-xs hidden" type="button" title="Выключить повтор фрагмента">Сбросить</button>
+              </div>
+            </div>
+
+            <div class="transport-right">
+              <span class="control-label">Темп</span>
+              <div class="speed-presets" id="speedPresets">
+                <button class="speed-btn" data-speed="0.5" type="button">0.5×</button>
+                <button class="speed-btn" data-speed="0.75" type="button">0.75×</button>
+                <button class="speed-btn active" data-speed="1" type="button">1.0×</button>
+              </div>
+              <input id="speedSlider" type="range" min="0.2" max="1.25" step="0.05" value="1" class="range-mini" title="Плавная регулировка темпа (0.2× – 1.25×)" />
+              <span id="speedValue" class="mono speed-label">1.00×</span>
+            </div>
+          </div>
+
+          <!-- BLOCK 2: Карта песни -->
+          <div class="bottom-row song-map-block">
+            <div class="block-header-row">
+              <span class="block-label">Карта песни</span>
+              <span id="songMapHint" class="block-subhint">Клик — переход по времени · Двойной клик по блоку — зациклить часть</span>
+            </div>
+            <div id="timelineTrack" class="song-map-track">
+              <div id="songSectionsBar" class="song-sections-bar"></div>
               <div id="loopRegion" class="loop-region hidden"></div>
               <div id="timelineProgress" class="timeline-progress"></div>
               <div id="timelineThumb" class="timeline-thumb"></div>
             </div>
           </div>
 
-          <!-- Buttons & Speed Row -->
-          <div class="controls-row">
-            <div class="playback-buttons">
-              <button id="btnRestart" class="btn btn-secondary" title="В начало [Home]">⏮</button>
-              <button id="btnPrevStep" class="btn btn-secondary" title="Предыдущий шаг [←]">◀ Шаг</button>
-              <button id="btnPlayPause" class="btn btn-primary btn-play" title="Старт / Пауза [Пробел]">▶ Играть</button>
-              <button id="btnNextStep" class="btn btn-secondary" title="Следующий шаг [→]">Шаг ▶</button>
-              <button id="btnReplayStep" class="btn btn-accent" title="Прослушать текущий шаг [R]">🔊 Повторить шаг</button>
-            </div>
-
-            <div class="speed-controls">
-              <span class="control-label">Темп:</span>
-              <div class="speed-presets" id="speedPresets">
-                <button class="speed-btn" data-speed="0.25">0.25×</button>
-                <button class="speed-btn" data-speed="0.4">0.4×</button>
-                <button class="speed-btn" data-speed="0.5">0.5×</button>
-                <button class="speed-btn" data-speed="0.75">0.75×</button>
-                <button class="speed-btn active" data-speed="1">1.0×</button>
+          <!-- BLOCK 3: Слова и шаги разбора -->
+          <div class="bottom-row songbook-block">
+            <div class="songbook-header">
+              <div class="songbook-title-wrap">
+                <span class="block-label">Слова и шаги разбора</span>
+                <span class="meta-dot">·</span>
+                <strong id="sectionStepHeader" class="section-step-summary">—</strong>
               </div>
-              <input id="speedSlider" type="range" min="0.2" max="1.25" step="0.05" value="1" class="range-mini" title="Точная регулировка скорости" />
-              <span id="speedValue" class="mono speed-label">1.00×</span>
+
+              <div class="songbook-controls">
+                <div class="segmented" id="songbookViewGroup" role="tablist" aria-label="Режим ленты разбора">
+                  <button class="seg-btn active" data-songbook-view="lyrics" type="button">По строкам со словами</button>
+                  <button class="seg-btn" data-songbook-view="steps" type="button">Все шаги подряд</button>
+                </div>
+                <button id="btnOpenLyricsModal" class="btn btn-ghost btn-xs" type="button" title="Редактировать или вставить текст песни">
+                  <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                  </svg>
+                  <span>Текст песни</span>
+                </button>
+              </div>
             </div>
 
-            <div class="extra-actions">
-              <button id="btnAutoStep" class="btn btn-secondary btn-sm hidden" title="Авто-переход шагов в замедленном темпе">⏱ Авто-шаг: Выкл</button>
-              <button id="btnDownloadTab" class="btn btn-secondary btn-sm hidden" type="button" title="Скачать текстовую ASCII-табулатуру с тактами и аккордами">⬇ TAB (.txt)</button>
-              <a id="btnDownloadMidi" class="btn btn-ghost btn-sm" href="#" download>⬇ MIDI</a>
+            <!-- View 1: Live Synchronized Songbook (Lyrics with clickable chords above words + phrase steps) -->
+            <div id="lyricsSongbookView" class="lyrics-songbook-view">
+              <div id="liveLyricsStage" class="live-lyrics-stage"></div>
+              <div id="phraseStepStrip" class="step-strip phrase-step-strip"></div>
+            </div>
+
+            <!-- View 2: Full Chronological Step Strip -->
+            <div id="allStepsView" class="all-steps-view hidden">
+              <div id="stepStrip" class="step-strip"></div>
             </div>
           </div>
 
-          <!-- Step-by-Step Strip (upcoming chords preview) -->
-          <div id="stepStripWrap" class="step-strip-wrap">
-            <div class="step-strip-label">Лента шагов (кликните по шагу для перехода):</div>
-            <div id="stepStrip" class="step-strip"></div>
-          </div>
         </div>
       </section>
 
@@ -441,19 +513,25 @@
           <div class="card upload-card">
             <div class="card-header">
               <h3>Загрузка аудио или видео</h3>
-              <span class="badge">MP3 · WAV · FLAC · M4A · OGG · MP4 · MKV · MOV · WEBM</span>
+              <span class="badge">MP3 · WAV · FLAC · M4A · MP4 · MKV · WEBM</span>
             </div>
 
             <div id="dropZone" class="drop-zone">
               <input type="file" id="fileInput" accept="audio/*,video/*,.mp3,.wav,.flac,.ogg,.m4a,.aac,.opus,.wma,.mp4,.mkv,.mov,.avi,.webm" hidden />
-              <div class="drop-icon">🎵</div>
+              <div class="drop-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+              </div>
               <p class="drop-title">Перетащите аудио или видео файл сюда</p>
-              <p class="drop-sub">или нажмите, чтобы выбрать файл с диска (поддерживаются любые форматы через FFmpeg)</p>
+              <p class="drop-sub">или нажмите для выбора файла с диска</p>
               <div id="selectedFileName" class="selected-file hidden"></div>
             </div>
 
             <div class="form-field">
-              <label for="modelSelect">Модель и качество разделения:</label>
+              <label for="modelSelect">Модель разделения дорожек</label>
               <select id="modelSelect" class="select-full"></select>
               <p id="modelDesc" class="field-hint"></p>
             </div>
@@ -461,13 +539,13 @@
             <label class="checkbox-card">
               <input type="checkbox" id="chkTranscribe" checked />
               <div>
-                <strong>Распознать ноты Пианино, Гитары и Бас-гитары</strong>
-                <small>Создаст синхронизированные партитуры, аппликатуру ладов грифа и MIDI-файлы для всех 3 тренажёров</small>
+                <strong>Распознать ноты, слова и структуру песни</strong>
+                <small>Создаст партитуры для пианино, гитары и баса, карту частей песни и синхронный текст</small>
               </div>
             </label>
 
-            <button id="btnStartSeparate" class="btn btn-primary btn-block" disabled>
-              ✨ Разделить на чистые дорожки
+            <button id="btnStartSeparate" class="btn btn-primary btn-block" type="button" disabled>
+              Разделить на 6 дорожек
             </button>
           </div>
 
@@ -476,11 +554,11 @@
             <div class="card-header">
               <div>
                 <h3 id="mixerProjectTitle">Микшер дорожек</h3>
-                <p id="mixerProjectSubtitle" class="card-sub">Управляйте громкостью, Solo/Mute и скачивайте чистые дорожки</p>
+                <p id="mixerProjectSubtitle" class="card-sub">Управляйте громкостью, Solo/Mute и экспортируйте отдельные дорожки</p>
               </div>
               <div class="mixer-top-actions">
-                <button id="btnMixerPlay" class="btn btn-primary btn-sm">▶ Слушать микс</button>
-                <button id="btnOpenInTrainer" class="btn btn-accent btn-sm">🎹 Открыть в тренажёре</button>
+                <button id="btnMixerPlay" class="btn btn-primary btn-sm" type="button">Слушать микс</button>
+                <button id="btnOpenInTrainer" class="btn btn-secondary btn-sm" type="button">Открыть в тренажёре</button>
               </div>
             </div>
 
@@ -499,30 +577,30 @@
             <!-- Mixer Transposition Row -->
             <div class="mixer-transpose-bar">
               <div class="control-group">
-                <span class="control-label">Транспозиция дорожек:</span>
+                <span class="control-label">Транспозиция дорожек</span>
                 <div class="transpose-widget">
-                  <button id="btnMixerTransposeDown" class="btn-step-mini" title="Понизить на 1 полутон">−</button>
+                  <button id="btnMixerTransposeDown" class="btn-step-mini" type="button" title="Понизить на 1 полутон">−</button>
                   <select id="mixerTransposeSelect" class="select-compact select-transpose" title="Транспозиция дорожек"></select>
-                  <button id="btnMixerTransposeUp" class="btn-step-mini" title="Повысить на 1 полутон">+</button>
-                  <button id="btnMixerTransposeReset" class="btn-step-mini btn-reset-tr hidden" title="Сбросить к оригиналу (0)">0</button>
+                  <button id="btnMixerTransposeUp" class="btn-step-mini" type="button" title="Повысить на 1 полутон">+</button>
+                  <button id="btnMixerTransposeReset" class="btn-step-mini btn-reset-tr hidden" type="button" title="Сбросить к 0">0</button>
                 </div>
-                <span id="mixerTransposeStatus" class="transpose-status hidden">⏳ Пересчёт Rubberband...</span>
+                <span id="mixerTransposeStatus" class="status-pill hidden">Пересчёт...</span>
               </div>
               <label class="toggle-inline">
                 <input type="checkbox" id="chkKeepDrumsUnpitched" checked />
-                <span>🥁 Не сдвигать барабаны</span>
+                <span>Не менять высоту барабанов</span>
               </label>
             </div>
 
-            <!-- Original track row + Stems list -->
+            <!-- Stems list -->
             <div id="stemsList" class="stems-list"></div>
 
-            <!-- Re-separate / Re-transcribe actions for current project -->
+            <!-- Re-separate / Re-transcribe actions -->
             <div class="mixer-footer">
               <div class="reprocess-row">
                 <select id="reprocessModelSelect" class="select-compact"></select>
-                <button id="btnReprocessStems" class="btn btn-secondary btn-sm">↻ Переразделить другой моделью</button>
-                <button id="btnRetranscribe" class="btn btn-ghost btn-sm">🎼 Перераспознать все партии (Пианино / Гитара / Бас)</button>
+                <button id="btnReprocessStems" class="btn btn-secondary btn-sm" type="button">Переразделить моделью</button>
+                <button id="btnRetranscribe" class="btn btn-ghost btn-sm" type="button">Перераспознать партии (Пианино / Гитара / Бас)</button>
               </div>
             </div>
           </div>
@@ -531,7 +609,7 @@
         <!-- Projects Library -->
         <div class="card library-card">
           <div class="card-header">
-            <h3>Все обработанные проекты</h3>
+            <h3>Библиотека проектов</h3>
             <span id="projectsCountBadge" class="badge">0 проектов</span>
           </div>
           <div id="projectsGrid" class="projects-grid"></div>
@@ -540,11 +618,32 @@
     </main>
   </div>
 
+  <!-- Lyrics Manual Editor & Vocal Sync Modal -->
+  <div id="lyricsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="lyricsModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="lyricsModalTitle">Текст песни и структура частей</h3>
+          <p class="modal-sub">Поправьте слова или вставьте готовый текст. Поддерживаются заголовки частей в квадратных скобках, например <code>[Куплет 1]</code>, <code>[Припев]</code>, <code>[Бридж]</code> — строки автоматически синхронизируются по дорожке вокала.</p>
+        </div>
+        <button id="btnCloseLyricsModal" class="btn-icon-close" type="button" aria-label="Закрыть">✕</button>
+      </div>
+      <textarea id="lyricsTextarea" class="lyrics-textarea" rows="15" placeholder="[Куплет 1]&#10;Введите или вставьте строки песни..."></textarea>
+      <div class="modal-footer">
+        <button id="btnReRecognizeLyrics" class="btn btn-ghost btn-sm" type="button">Распознать заново по вокалу</button>
+        <div class="modal-footer-right">
+          <button id="btnCancelLyrics" class="btn btn-secondary btn-sm" type="button">Отмена</button>
+          <button id="btnSaveLyrics" class="btn btn-primary btn-sm" type="button">Сохранить и синхронизировать</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast notifications -->
   <div id="toastContainer" class="toast-container"></div>
 
   <script src="/static/vendor/SignalsmithStretch.js"></script>
-  <script src="/static/audioEngine.js?v=5"></script>
-  <script src="/static/app.js?v=5"></script>
+  <script src="/static/audioEngine.js?v=6"></script>
+  <script src="/static/app.js?v=6"></script>
 </body>
 </html>

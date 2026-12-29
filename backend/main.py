@@ -35,6 +35,7 @@ from backend.jobs import (
     update_job,
 )
 from backend.keyboard_map import extract_keyboard_layout
+from backend.lyrics import analyze_project_lyrics, load_project_lyrics, sync_manual_lyrics
 from backend.separator import (
     MODEL_BY_ID,
     SEPARATION_MODELS,
@@ -112,6 +113,7 @@ def _enrich_project(meta: dict[str, Any]) -> dict[str, Any]:
     has_piano_midi = (pdir / "piano.mid").exists()
     has_guitar_midi = (pdir / "guitar.mid").exists()
     has_bass_midi = (pdir / "bass.mid").exists()
+    has_lyrics = (pdir / "lyrics.json").exists()
 
     out["has_notes"] = has_piano_notes
     out["has_guitar_notes"] = has_guitar_notes
@@ -119,6 +121,7 @@ def _enrich_project(meta: dict[str, Any]) -> dict[str, Any]:
     out["has_midi"] = has_piano_midi
     out["has_guitar_midi"] = has_guitar_midi
     out["has_bass_midi"] = has_bass_midi
+    out["has_lyrics"] = has_lyrics
     out["midi_available"] = {
         "piano": has_piano_midi,
         "guitar": has_guitar_midi,
@@ -189,6 +192,17 @@ def _run_pipeline_job(
                 )
                 save_project_meta(project_id, meta)
 
+            if do_separate or (do_transcribe and transcribe_instrument == "all" and not (pdir / "lyrics.json").exists()):
+                try:
+                    analyze_project_lyrics(
+                        pdir,
+                        meta,
+                        progress_cb=lambda pct, msg: update_job(job_id, progress=pct, stage=msg),
+                    )
+                    save_project_meta(project_id, meta)
+                except Exception as lyr_exc:
+                    logger.warning("Lyrics analysis skipped/failed for %s: %s", project_id, lyr_exc)
+
             update_job(job_id, status="completed", progress=100, stage="Готово!")
         except Exception as exc:
             logger.exception("Job %s failed", job_id)
@@ -248,6 +262,7 @@ async def api_get_project(project_id: str) -> dict[str, Any]:
     piano_notes = _read_score("notes.json")
     guitar_notes = _read_score("guitar_notes.json")
     bass_notes = _read_score("bass_notes.json")
+    lyrics_data = load_project_lyrics(pdir)
 
     jobs = get_project_jobs(project_id)
     active_job = next((j for j in reversed(jobs) if j["status"] in ("queued", "running")), None)
@@ -260,6 +275,7 @@ async def api_get_project(project_id: str) -> dict[str, Any]:
             "guitar": guitar_notes,
             "bass": bass_notes,
         },
+        "lyrics": lyrics_data,
         "active_job": active_job,
     }
 
@@ -378,6 +394,42 @@ async def api_job_status(job_id: str) -> dict[str, Any]:
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
     return job
+
+
+class LyricsUpdateRequest(BaseModel):
+    text: str = ""
+
+
+@app.get("/api/projects/{project_id}/lyrics")
+def api_get_lyrics(project_id: str) -> dict[str, Any]:
+    meta = load_project_meta(project_id)
+    if not meta:
+        raise HTTPException(status_code=404, detail="Project not found")
+    pdir = project_dir(project_id)
+    lyrics = load_project_lyrics(pdir)
+    return {"lyrics": lyrics}
+
+
+@app.put("/api/projects/{project_id}/lyrics")
+def api_put_lyrics(project_id: str, body: LyricsUpdateRequest) -> dict[str, Any]:
+    meta = load_project_meta(project_id)
+    if not meta:
+        raise HTTPException(status_code=404, detail="Project not found")
+    pdir = project_dir(project_id)
+    lyrics = sync_manual_lyrics(pdir, meta, body.text)
+    save_project_meta(project_id, meta)
+    return {"lyrics": lyrics}
+
+
+@app.post("/api/projects/{project_id}/lyrics/recognize")
+def api_recognize_lyrics(project_id: str) -> dict[str, Any]:
+    meta = load_project_meta(project_id)
+    if not meta:
+        raise HTTPException(status_code=404, detail="Project not found")
+    pdir = project_dir(project_id)
+    lyrics = analyze_project_lyrics(pdir, meta)
+    save_project_meta(project_id, meta)
+    return {"lyrics": lyrics}
 
 
 def _clamp_transpose(semitones: int) -> int:
